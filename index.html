@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>个人主页</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+
+<link href="" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
 :root {
   --bg-primary: #0a0a0f;
@@ -29,7 +29,7 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html { scroll-behavior: smooth; font-size: 16px; }
 body {
-  font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
   background: var(--bg-primary);
   color: var(--text-primary);
   line-height: 1.7;
@@ -144,7 +144,7 @@ section { position: relative; z-index: 1; padding: 6rem 2rem; }
 
 .btn {
   display: inline-flex; align-items: center; gap: 8px;
-  padding: 12px 32px; font-family: 'Noto Sans SC', sans-serif;
+  padding: 12px 32px; font-family: 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 0.875rem; font-weight: 500; letter-spacing: 2px;
   text-decoration: none; cursor: pointer; transition: all 0.3s; border: none;
 }
@@ -250,7 +250,7 @@ section { position: relative; z-index: 1; padding: 6rem 2rem; }
 .contact-form { display: flex; flex-direction: column; gap: 1rem; }
 .contact-form input, .contact-form textarea {
   background: var(--bg-card); border: 1px solid var(--border-color);
-  padding: 14px 18px; font-family: 'Noto Sans SC', sans-serif;
+  padding: 14px 18px; font-family: 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 0.88rem; color: var(--text-primary); outline: none; transition: border-color 0.3s;
 }
 .contact-form input:focus, .contact-form textarea:focus { border-color: var(--accent-cyan); }
@@ -520,5 +520,6 @@ function handleSubmit(e) { e.preventDefault(); alert('感谢留言！我会尽�
 </script>
 </body>
 </html>
+
 
 
