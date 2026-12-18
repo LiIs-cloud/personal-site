@@ -62,15 +62,20 @@
 
   function createState() {
     var current = now();
+    var prefixes = ['苏A', '苏B', '苏E', '苏U', '沪A', '京A', '粤B', '浙A', '鲁A', '川A'];
+    var seededStack = [];
+    for (var i = 0; i < 82; i++) {
+      seededStack.push({
+        id: 'C' + (i + 1),
+        plate: prefixes[i % prefixes.length] + String(10001 + i),
+        enterAt: current - (82 - i) * 7 * 60000
+      });
+    }
     return {
-      version: 1,
-      capacity: 18,
-      stack: [
-        { id: 'C1', plate: '苏A12345', enterAt: current - 42 * 60000 },
-        { id: 'C2', plate: '苏E8K521', enterAt: current - 126 * 60000 },
-        { id: 'C3', plate: '苏J11111', enterAt: current - 318 * 60000 },
-        { id: 'C4', plate: '粤B6K521', enterAt: current - 690 * 60000 }
-      ],
+      version: 2,
+      capacity: 150,
+      floorSize: 75,
+      stack: seededStack,
       waiting: [],
       records: [
         { id: 'R1', plate: '苏E6D207', enterAt: current - 29 * 3600000, leaveAt: current - 26 * 3600000, seconds: 10800, amount: 20 },
@@ -82,14 +87,14 @@
         { id: 'M002', level: 'V4', pearls: 860, plates: ['苏J11111', '粤B6K521'] },
         { id: 'M003', level: 'V5', pearls: 3260, plates: ['沪A8D207'] }
       ],
-      nextId: 10
+      nextId: 100
     };
   }
 
   function loadState() {
     try {
       var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (saved && saved.version === 1 && Array.isArray(saved.stack) && Array.isArray(saved.waiting)) {
+      if (saved && saved.version === 2 && Array.isArray(saved.stack) && Array.isArray(saved.waiting)) {
         state = saved;
         enforceInvariants();
         saveState();
@@ -172,6 +177,12 @@
     document.getElementById('actionBanner').textContent = message;
   }
 
+  function setAnimationStage(stage) {
+    document.querySelectorAll('.animation-flow span').forEach(function (item) {
+      item.classList.toggle('active', item.getAttribute('data-stage') === stage);
+    });
+  }
+
   function sleep(ms) {
     return new Promise(function (resolve) { setTimeout(resolve, ms); });
   }
@@ -210,28 +221,43 @@
 
   function renderSlots() {
     var current = now();
-    var html = '';
-    for (var position = state.capacity; position >= 1; position--) {
+    function slotHtml(position) {
       var car = state.stack[position - 1];
       var top = car && position === state.stack.length;
       if (car) {
         var elapsed = Math.max(0, (current - car.enterAt) / 1000);
         var fee = calculateFee(elapsed);
-        html += '<button class="slot occupied ' + (top ? 'top' : '') +
+        return '<button class="slot occupied ' + (top ? 'top' : '') +
           '" data-leave="' + escapeHtml(car.plate) + '">' +
           '<span class="slot-no">车位 ' + position + '</span>' +
           (top ? '<span class="slot-top-tag">出口侧</span>' : '') +
           '<div class="slot-plate">' + escapeHtml(car.plate) + '</div>' +
           '<div class="slot-detail">停车 ' + formatDuration(elapsed) +
           '<br>应收 ¥' + fee.toFixed(2) + '</div></button>';
-      } else {
-        html += '<div class="slot empty"><span class="slot-no">车位 ' + position +
-          '</span><div class="slot-empty">空车位</div></div>';
       }
+      return '<div class="slot empty"><span class="slot-no">车位 ' + position +
+        '</span><div class="slot-empty">空车位</div></div>';
     }
-    var grid = document.getElementById('slotGrid');
-    grid.classList.toggle('animating', animating);
-    grid.innerHTML = html;
+    var floorSize = Math.ceil(state.capacity / 2);
+    document.getElementById('floor2Range').textContent =
+      '车位 ' + state.capacity + ' → ' + (floorSize + 1) +
+      ' · 靠近出口 / 栈顶方向';
+    document.getElementById('floor1Range').textContent =
+      '车位 ' + floorSize + ' → 1 · 最先进场 / 栈底方向';
+    var lowerHtml = '';
+    var upperHtml = '';
+    for (var lower = floorSize; lower >= 1; lower--) {
+      lowerHtml += slotHtml(lower);
+    }
+    for (var upper = state.capacity; upper > floorSize; upper--) {
+      upperHtml += slotHtml(upper);
+    }
+    var lowerGrid = document.getElementById('floor1Grid');
+    var upperGrid = document.getElementById('floor2Grid');
+    lowerGrid.classList.toggle('animating', animating);
+    upperGrid.classList.toggle('animating', animating);
+    lowerGrid.innerHTML = lowerHtml;
+    upperGrid.innerHTML = upperHtml;
   }
 
   function renderQueue() {
@@ -354,10 +380,12 @@
     var current = now();
     if (state.stack.length < state.capacity) {
       state.stack.push({ id: nextId('C'), plate: checked.plate, enterAt: current });
+      setAnimationStage('park');
       setBanner(checked.plate + ' 已进入停车场，停放于车位 ' + state.stack.length + '，开始计时');
       showToast('车辆入场成功');
     } else if (state.waiting.length < WAITING_CAPACITY) {
       state.waiting.push({ id: nextId('W'), plate: checked.plate, queuedAt: current });
+      setAnimationStage('queue');
       setBanner(checked.plate + ' 遇到满场，进入便道第 ' + state.waiting.length + ' 位，等待期间不计费');
       showToast('车辆进入便道等候');
     } else {
@@ -366,6 +394,41 @@
     document.getElementById('plateInput').value = '';
     saveState();
     renderAll();
+    setTimeout(function () { setAnimationStage(''); }, 700);
+  }
+
+  function batchArrive() {
+    if (animating) return;
+    var current = now();
+    var added = 0;
+    var queued = 0;
+    for (var i = 0; i < 20; i++) {
+      var serial;
+      var plate;
+      do {
+        serial = 50000 + (state.nextId % 40000);
+        plate = '苏A' + String(serial).slice(-5);
+        state.nextId++;
+      } while (state.stack.concat(state.waiting).some(function (car) {
+        return car.plate === plate;
+      }));
+      if (state.stack.length < state.capacity) {
+        state.stack.push({ id: nextId('C'), plate: plate, enterAt: current });
+        added++;
+      } else if (state.waiting.length < WAITING_CAPACITY) {
+        state.waiting.push({ id: nextId('W'), plate: plate, queuedAt: current });
+        queued++;
+      } else {
+        break;
+      }
+    }
+    saveState();
+    setAnimationStage(queued > 0 ? 'queue' : 'park');
+    setBanner('批量登记完成：进入停车场 ' + added +
+      ' 辆，进入便道 ' + queued + ' 辆');
+    showToast('已批量登记 ' + (added + queued) + ' 辆');
+    renderAll();
+    setTimeout(function () { setAnimationStage(''); }, 700);
   }
 
   function showLeaveModal(plate) {
@@ -395,13 +458,17 @@
     if (index < 0 || animating) return;
     animating = true;
     tempStack = [];
+    var blockerCount = state.stack.length - 1 - index;
+    var moveDelay = blockerCount > 20 ? 55 : (blockerCount > 8 ? 120 : 420);
+    setAnimationStage(blockerCount > 0 ? 'temp' : 'exit');
     while (state.stack.length - 1 > index) {
       var blocker = state.stack.pop();
       tempStack.push(blocker);
       setBanner('让路：' + blocker.plate + ' 从停车场驶入临时辅助栈');
       renderAll();
-      await sleep(520);
+      await sleep(moveDelay);
     }
+    setAnimationStage('exit');
     var car = state.stack.pop();
     var leftAt = now();
     var seconds = Math.max(0, Math.floor((leftAt - car.enterAt) / 1000));
@@ -413,22 +480,25 @@
     setBanner(car.plate + ' 正式离场，实收 ¥' + amount.toFixed(2));
     renderAll();
     await sleep(650);
+    setAnimationStage('return');
     while (tempStack.length) {
       var restored = tempStack.pop();
       state.stack.push(restored);
       setBanner('恢复：' + restored.plate + ' 按原顺序返回停车场');
       renderAll();
-      await sleep(500);
+      await sleep(moveDelay);
     }
+    if (state.waiting.length) setAnimationStage('queue');
     while (state.stack.length < state.capacity && state.waiting.length) {
       var next = state.waiting.shift();
       state.stack.push({ id: nextId('C'), plate: next.plate, enterAt: now() });
       setBanner('补位：便道队头 ' + next.plate + ' 进入停车场，重新开始计时');
       renderAll();
-      await sleep(560);
+      await sleep(480);
     }
     saveState();
     animating = false;
+    setAnimationStage('');
     setBanner('离场结算完成，车辆数据已保存');
     renderAll();
   }
@@ -441,19 +511,21 @@
       '<button class="modal-secondary" id="cancelWaitBack">返回</button>');
     document.getElementById('cancelWaitBack').onclick = closeModal;
     document.getElementById('confirmCancelWait').onclick = function () {
+      setAnimationStage('queue');
       state.waiting = state.waiting.filter(function (car) { return car.plate !== plate; });
       saveState();
       closeModal();
       setBanner(plate + ' 已取消便道排队，不收取费用');
       showToast('已取消排队');
       renderAll();
+      setTimeout(function () { setAnimationStage(''); }, 700);
     };
   }
 
   function applyCapacity() {
     var value = Number(document.getElementById('capacityInput').value);
-    if (!Number.isInteger(value) || value < 1 || value > 100) {
-      return showToast('容量必须是 1 到 100 的整数');
+    if (!Number.isInteger(value) || value < 1 || value > 200) {
+      return showToast('容量必须是 1 到 200 的整数');
     }
     if (value < state.stack.length) {
       return showToast('容量不能小于当前场内车辆数');
@@ -494,6 +566,7 @@
   });
 
   document.getElementById('arriveBtn').addEventListener('click', arrive);
+  document.getElementById('batchArriveBtn').addEventListener('click', batchArrive);
   document.getElementById('plateInput').addEventListener('keydown', function (event) {
     if (event.key === 'Enter') arrive();
   });
