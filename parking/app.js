@@ -225,9 +225,8 @@
       return;
     }
     var plate = checked.plate;
-    var session = state.stack.find(function (item) {
-      return item.plate === plate;
-    });
+    var sessionLocation = store.findCarLocation(state, plate);
+    var session = sessionLocation ? sessionLocation.car : null;
     if (!session) {
       var paid = state.records.find(function (item) {
         return item.plate === plate;
@@ -311,11 +310,9 @@
 
   function confirmPayment(quote, usePearls) {
     var now = nowMs();
-    var index = state.stack.findIndex(function (item) {
-      return item.id === quote.sessionId || item.plate === quote.plate;
-    });
+    var location = store.findCarLocation(state, quote.plate);
     // 车主端打开缴费弹窗期间，管理端可能已经办理了该车离场：以共享数据为准重新校验。
-    if (index < 0) {
+    if (!location) {
       closeModal();
       showToast('该车辆已离场或记录已更新，请重新查询');
       return;
@@ -330,10 +327,12 @@
       state.benefitUsage[benefitKey(member, quote.plate, now)] = true;
     }
     // 缴费成功后车辆离场：从场内栈移除，并让便道队头按顺序补位（补位后重新计时）。
-    state.stack.splice(index, 1);
-    while (state.stack.length < state.capacity && state.waiting.length) {
+    state.columns[location.column].splice(location.index, 1);
+    while (state.waiting.length) {
+      var targetColumn = store.findFirstAvailableColumn(state);
+      if (targetColumn < 0) break;
       var nextCar = state.waiting.shift();
-      state.stack.push({
+      state.columns[targetColumn].push({
         id: store.nextId(state, 'C'),
         plate: nextCar.plate,
         enterAt: now
