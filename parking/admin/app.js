@@ -71,10 +71,7 @@
         { id: 'C3', plate: '苏J11111', enterAt: current - 318 * 60000 },
         { id: 'C4', plate: '粤B6K521', enterAt: current - 690 * 60000 }
       ],
-      waiting: [
-        { id: 'W1', plate: '沪A8D207', queuedAt: current - 16 * 60000 },
-        { id: 'W2', plate: '浙A7M330', queuedAt: current - 7 * 60000 }
-      ],
+      waiting: [],
       records: [
         { id: 'R1', plate: '苏E6D207', enterAt: current - 29 * 3600000, leaveAt: current - 26 * 3600000, seconds: 10800, amount: 20 },
         { id: 'R2', plate: '苏A12345', enterAt: current - 51 * 3600000, leaveAt: current - 48 * 3600000, seconds: 10800, amount: 20 },
@@ -94,11 +91,30 @@
       var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       if (saved && saved.version === 1 && Array.isArray(saved.stack) && Array.isArray(saved.waiting)) {
         state = saved;
+        enforceInvariants();
+        saveState();
         return;
       }
     } catch (e) {}
     state = createState();
+    enforceInvariants();
     saveState();
+  }
+
+  function enforceInvariants() {
+    var current = now();
+    if (state.stack.length > state.capacity) {
+      state.capacity = state.stack.length;
+    }
+    // 停车场有空位时，便道队头必须先补位，不能出现“有空位却还有人等待”。
+    while (state.stack.length < state.capacity && state.waiting.length) {
+      var next = state.waiting.shift();
+      state.stack.push({
+        id: nextId('C'),
+        plate: next.plate,
+        enterAt: current
+      });
+    }
   }
 
   function saveState() {
@@ -213,7 +229,9 @@
           '</span><div class="slot-empty">空车位</div></div>';
       }
     }
-    document.getElementById('slotGrid').innerHTML = html;
+    var grid = document.getElementById('slotGrid');
+    grid.classList.toggle('animating', animating);
+    grid.innerHTML = html;
   }
 
   function renderQueue() {
@@ -441,8 +459,15 @@
       return showToast('容量不能小于当前场内车辆数');
     }
     state.capacity = value;
+    var promoted = [];
+    while (state.stack.length < state.capacity && state.waiting.length) {
+      var next = state.waiting.shift();
+      state.stack.push({ id: nextId('C'), plate: next.plate, enterAt: now() });
+      promoted.push(next.plate);
+    }
     saveState();
-    setBanner('停车场容量已设置为 ' + value + ' 辆');
+    setBanner('停车场容量已设置为 ' + value + ' 辆' +
+      (promoted.length ? '，便道车辆 ' + promoted.join('、') + ' 已补位' : ''));
     showToast('容量已更新为 ' + value + ' 辆');
     renderAll();
   }
@@ -494,6 +519,7 @@
 
   loadState();
   renderAll();
+  setInterval(renderClock, 1000);
   setInterval(function () {
     if (!animating) renderAll();
   }, 10000);
