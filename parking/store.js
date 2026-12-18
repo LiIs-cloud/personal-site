@@ -9,6 +9,8 @@
   // 统一前两个页面各自使用的旧键，首次加载新数据时清理掉，避免出现两套数据。
   var LEGACY_KEYS = ['lwp_parking_ops_v1', 'lwp_parking_commercial_v1'];
   var WAITING_CAPACITY = 10;
+  var COLUMN_COUNT = 10;
+  var COLUMN_DEPTH = 5;
   // 与管理端「云栖机械停车库」一致：固定 5 层 × 10 位 = 50 个机械车位。
   var FIXED_CAPACITY = 50;
   var FEE = {
@@ -63,13 +65,18 @@
         enterAt: current - specials[i].minutes * 60000
       });
     }
-    // 栈底（车位1）最早入场，栈顶（取车口）最新入场。
+    // 先按入场时间排序，再依次放入10个独立塔，每塔容量5。
     stack.sort(function (a, b) { return a.enterAt - b.enterAt; });
+    var columns = [];
+    for (i = 0; i < COLUMN_COUNT; i++) columns.push([]);
+    for (i = 0; i < stack.length; i++) {
+      columns[Math.floor(i / COLUMN_DEPTH)].push(stack[i]);
+    }
 
     return {
-      version: 1,
+      version: 2,
       capacity: FIXED_CAPACITY,
-      stack: stack,
+      columns: columns,
       waiting: [],
       records: [
         {
@@ -106,11 +113,17 @@
   }
 
   function isValidState(saved) {
-    return !!(saved && saved.version === 1 &&
-      Array.isArray(saved.stack) && saved.stack.length <= FIXED_CAPACITY &&
+    if (!(saved && saved.version === 2 &&
+      Array.isArray(saved.columns) && saved.columns.length === COLUMN_COUNT &&
       Array.isArray(saved.waiting) &&
       Array.isArray(saved.records) && Array.isArray(saved.members) &&
-      saved.benefitUsage && typeof saved.benefitUsage === 'object');
+      saved.benefitUsage && typeof saved.benefitUsage === 'object')) return false;
+    var total = 0;
+    for (var c = 0; c < saved.columns.length; c++) {
+      if (!Array.isArray(saved.columns[c]) || saved.columns[c].length > COLUMN_DEPTH) return false;
+      total += saved.columns[c].length;
+    }
+    return total <= FIXED_CAPACITY;
   }
 
   function save(state) {
@@ -128,16 +141,44 @@
       state.capacity = FIXED_CAPACITY;
       changed = true;
     }
-    while (state.stack.length < state.capacity && state.waiting.length) {
+    var targetColumn = findFirstAvailableColumn(state);
+    while (targetColumn >= 0 && state.waiting.length) {
       var next = state.waiting.shift();
-      state.stack.push({
+      state.columns[targetColumn].push({
         id: nextId(state, 'C'),
         plate: next.plate,
         enterAt: current
       });
       changed = true;
+      targetColumn = findFirstAvailableColumn(state);
     }
     return changed;
+  }
+
+  function findFirstAvailableColumn(state) {
+    for (var c = 0; c < COLUMN_COUNT; c++) {
+      if (state.columns[c].length < COLUMN_DEPTH) return c;
+    }
+    return -1;
+  }
+
+  function findCarLocation(state, plate) {
+    for (var c = 0; c < COLUMN_COUNT; c++) {
+      for (var i = 0; i < state.columns[c].length; i++) {
+        if (state.columns[c][i].plate === plate) {
+          return { column: c, index: i, car: state.columns[c][i] };
+        }
+      }
+    }
+    return null;
+  }
+
+  function allParked(state) {
+    var result = [];
+    for (var c = 0; c < COLUMN_COUNT; c++) {
+      result = result.concat(state.columns[c]);
+    }
+    return result;
   }
 
   function load() {
@@ -273,6 +314,8 @@
     FEE: FEE,
     WAITING_CAPACITY: WAITING_CAPACITY,
     FIXED_CAPACITY: FIXED_CAPACITY,
+    COLUMN_COUNT: COLUMN_COUNT,
+    COLUMN_DEPTH: COLUMN_DEPTH,
     load: load,
     save: save,
     subscribe: subscribe,
@@ -286,5 +329,8 @@
     findMemberByPlate: findMemberByPlate,
     findMemberById: findMemberById,
     primaryMember: primaryMember
+    ,findFirstAvailableColumn: findFirstAvailableColumn
+    ,findCarLocation: findCarLocation
+    ,allParked: allParked
   };
 })(window);
