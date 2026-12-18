@@ -28,6 +28,9 @@
   var tempStack = [];
   var animating = false;
   var highlightedPositions = [];
+  var movingPlate = '';
+  var animationScale = 1.5;
+  var skipRequested = false;
 
   function now() { return Date.now(); }
 
@@ -188,6 +191,15 @@
     return new Promise(function (resolve) { setTimeout(resolve, ms); });
   }
 
+  async function animationPause(baseMilliseconds) {
+    var remaining = Math.max(0, Math.round(baseMilliseconds * animationScale));
+    while (remaining > 0 && !skipRequested) {
+      var slice = Math.min(40, remaining);
+      await sleep(slice);
+      remaining -= slice;
+    }
+  }
+
   function renderClock() {
     document.getElementById('clockText').textContent = formatDateTime(now()) + ':' +
       String(new Date().getSeconds()).padStart(2, '0');
@@ -229,6 +241,7 @@
         var fee = calculateFee(elapsed);
         return '<button class="rack-slot occupied ' + (top ? 'top' : '') +
           (highlightedPositions.indexOf(position) >= 0 ? ' selected' : '') +
+          (movingPlate === car.plate ? ' moving' : '') +
           '" data-leave="' + escapeHtml(car.plate) + '">' +
           '<span class="rack-position">P' + position + '</span>' +
           '<strong class="rack-plate">' + escapeHtml(car.plate) + '</strong>' +
@@ -279,6 +292,7 @@
         var car = state.waiting[slotIndex];
         html += '<button class="queue-slot occupied ' +
           (slotIndex === 0 ? 'head' : '') +
+          (movingPlate === car.plate ? ' moving' : '') +
           '" data-cancel="' + escapeHtml(car.plate) + '">' +
           '<span class="queue-order">第 ' + (slotIndex + 1) + ' 位' +
           (slotIndex === 0 ? ' · 队头' : '') + '</span>' +
@@ -301,7 +315,9 @@
     }
     var html = '';
     tempStack.slice().reverse().forEach(function (car) {
-      html += '<div class="temp-item"><strong>' + escapeHtml(car.plate) +
+      html += '<div class="temp-item' +
+        (movingPlate === car.plate ? ' moving' : '') +
+        '"><strong>' + escapeHtml(car.plate) +
         '</strong><small>辅助栈中</small></div>';
     });
     document.getElementById('tempList').innerHTML = html;
@@ -452,6 +468,8 @@
       return showToast('场内不足10辆，无法执行随机离场');
     }
     animating = true;
+    skipRequested = false;
+    movingPlate = '';
     tempStack = [];
     var indices = [];
     for (var i = 0; i < state.stack.length; i++) indices.push(i);
@@ -472,7 +490,7 @@
     setAnimationStage('park');
     setBanner('随机选中10辆机械车位车辆，准备按栈顺序搬运');
     renderAll();
-    await sleep(900);
+    await animationPause(620);
 
     setAnimationStage('temp');
     var originalTop = state.stack.length - 1;
@@ -481,6 +499,7 @@
     var bufferedCount = 0;
     for (var index = originalTop; index >= lowest; index--) {
       var car = state.stack.pop();
+      movingPlate = '';
       if (selectedMap[index]) {
         var leftAt = now();
         var seconds = Math.max(0, Math.floor((leftAt - car.enterAt) / 1000));
@@ -497,43 +516,52 @@
         setBanner('目标车辆 ' + car.plate + ' 出库，实收 ¥' + amount.toFixed(2));
       } else {
         tempStack.push(car);
+        movingPlate = car.plate;
         bufferedCount++;
-        setBanner('阻挡车辆 ' + car.plate + ' 移入机械搬运缓冲区');
+        setBanner('出栈 → 入缓冲区：' + car.plate + ' 从机械塔顶部移入搬运缓冲区');
       }
       frameCount++;
-      if (frameCount % 2 === 0 || selectedMap[index]) {
-        renderAll();
-        await sleep(190);
-      }
+      renderAll();
+      await animationPause(240);
     }
     highlightedPositions = [];
 
     setAnimationStage('return');
     var restoreFrame = 0;
     while (tempStack.length) {
+      movingPlate = tempStack[tempStack.length - 1].plate;
+      setBanner('回库准备：' + movingPlate + ' 位于搬运缓冲区出口');
+      renderAll();
+      await animationPause(180);
       var restored = tempStack.pop();
       state.stack.push(restored);
+      movingPlate = restored.plate;
       restoreFrame++;
-      setBanner('原序回库：' + restored.plate + ' 返回垂直机械塔');
-      if (restoreFrame % 2 === 0 || tempStack.length === 0) {
-        renderAll();
-        await sleep(175);
-      }
+      setBanner('缓冲区 → 入栈：' + restored.plate + ' 返回机械塔顶部');
+      renderAll();
+      await animationPause(220);
     }
 
     setAnimationStage('queue');
     var promotedCount = 0;
     while (state.stack.length < state.capacity && state.waiting.length) {
+      movingPlate = state.waiting[0].plate;
+      setBanner('便道队头等待：' + movingPlate + ' 位于队列最右端');
+      renderAll();
+      await animationPause(260);
       var next = state.waiting.shift();
       state.stack.push({ id: nextId('C'), plate: next.plate, enterAt: now() });
+      movingPlate = next.plate;
       promotedCount++;
-      setBanner('便道队头 ' + next.plate + ' 补位进入机械车库');
+      setBanner('队列 → 入栈：' + next.plate + ' 补位进入机械塔顶部');
       renderAll();
-      await sleep(230);
+      await animationPause(300);
     }
 
     setAnimationStage('');
     animating = false;
+    movingPlate = '';
+    skipRequested = false;
     setBanner('随机离场完成：出库 ' + exitedCount + ' 辆，临时搬运 ' +
       bufferedCount + ' 辆，便道补位 ' + promotedCount + ' 辆');
     showToast('已随机办理 ' + exitedCount + ' 辆离场');
@@ -567,18 +595,31 @@
     var index = state.stack.findIndex(function (car) { return car.plate === plate; });
     if (index < 0 || animating) return;
     animating = true;
+    skipRequested = false;
+    movingPlate = '';
     tempStack = [];
     var blockerCount = state.stack.length - 1 - index;
-    var moveDelay = blockerCount > 20 ? 180 : (blockerCount > 8 ? 260 : 460);
+    var blockerDelay = blockerCount > 20 ? 180 : (blockerCount > 8 ? 260 : 360);
     setAnimationStage(blockerCount > 0 ? 'temp' : 'exit');
     while (state.stack.length - 1 > index) {
+      var blockerTop = state.stack[state.stack.length - 1];
+      movingPlate = blockerTop.plate;
+      setBanner('出栈准备：' + blockerTop.plate + ' 位于机械塔顶部，即将移出');
+      renderAll();
+      await animationPause(blockerDelay);
       var blocker = state.stack.pop();
       tempStack.push(blocker);
-      setBanner('让路：' + blocker.plate + ' 从停车场驶入临时辅助栈');
+      movingPlate = blocker.plate;
+      setBanner('进入缓冲区：' + blocker.plate + ' 已从机械塔弹出并送入搬运缓冲区');
       renderAll();
-      await sleep(moveDelay);
+      await animationPause(blockerDelay);
     }
     setAnimationStage('exit');
+    var targetTop = state.stack[state.stack.length - 1];
+    movingPlate = targetTop.plate;
+    setBanner('目标到达取车口：' + targetTop.plate + ' 位于栈顶，准备出库结算');
+    renderAll();
+    await animationPause(430);
     var car = state.stack.pop();
     var leftAt = now();
     var seconds = Math.max(0, Math.floor((leftAt - car.enterAt) / 1000));
@@ -589,25 +630,39 @@
     });
     setBanner(car.plate + ' 正式离场，实收 ¥' + amount.toFixed(2));
     renderAll();
-    await sleep(650);
+    await animationPause(720);
     setAnimationStage('return');
     while (tempStack.length) {
+      var nextRestore = tempStack[tempStack.length - 1];
+      movingPlate = nextRestore.plate;
+      setBanner('回库准备：' + nextRestore.plate + ' 从搬运缓冲区返回栈顶');
+      renderAll();
+      await animationPause(blockerDelay);
       var restored = tempStack.pop();
       state.stack.push(restored);
-      setBanner('恢复：' + restored.plate + ' 按原顺序返回停车场');
+      movingPlate = restored.plate;
+      setBanner('入栈完成：' + restored.plate + ' 已按原顺序压回机械停车塔');
       renderAll();
-      await sleep(moveDelay);
+      await animationPause(blockerDelay);
     }
     if (state.waiting.length) setAnimationStage('queue');
     while (state.stack.length < state.capacity && state.waiting.length) {
+      var waitingHead = state.waiting[0];
+      movingPlate = waitingHead.plate;
+      setBanner('便道队头准备：' + waitingHead.plate + ' 从队列最右端等待入库');
+      renderAll();
+      await animationPause(420);
       var next = state.waiting.shift();
       state.stack.push({ id: nextId('C'), plate: next.plate, enterAt: now() });
-      setBanner('补位：便道队头 ' + next.plate + ' 进入停车场，重新开始计时');
+      movingPlate = next.plate;
+      setBanner('入栈完成：' + next.plate + ' 从便道补位到机械塔顶部，重新开始计时');
       renderAll();
-      await sleep(480);
+      await animationPause(520);
     }
     saveState();
     animating = false;
+    movingPlate = '';
+    skipRequested = false;
     setAnimationStage('');
     setBanner('离场结算完成，车辆数据已保存');
     renderAll();
