@@ -1,49 +1,8 @@
 (function () {
   'use strict';
 
-  var CONFIG = {
-    capacity: 18,
-    freeMinutes: 30,
-    unitMinutes: 30,
-    pricePerUnit: 4,
-    capAmount: 80,
-    cycleMinutes: 1440
-  };
-  var STORAGE_KEY = 'lwp_parking_commercial_v1';
-  var PROVINCES = '京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼';
-  var REGION_LETTERS = {
-    '京': 'ABCDEFGHJKLMNPQY',
-    '津': 'ABCDEFGHJKLMNPQR',
-    '沪': 'ABCDEFGHJKLMNPQR',
-    '渝': 'ABCDEFGH',
-    '冀': 'ABCDEFGHJKLMX',
-    '豫': 'ABCDEFGHJKLMNPQRSUV',
-    '云': 'ABCDEFGHJKLMNPQRS',
-    '辽': 'ABCDEFGHJKLMNP',
-    '黑': 'ABCDEFGHJKLMN',
-    '湘': 'ABCDEFGHJKLMNU',
-    '皖': 'ABCDEFGHJKLMNPQRS',
-    '鲁': 'ABCDEFGHJKLMNPQRSUVY',
-    '新': 'ABCDEFGHJKLMNP',
-    '苏': 'ABCDEFGHJKLMNU',
-    '浙': 'ABCDEFGHJKL',
-    '赣': 'ABCDEFGHJKLM',
-    '鄂': 'ABCDEFGHJKLMNPQRS',
-    '桂': 'ABCDEFGHJKLMNPQR',
-    '甘': 'ABCDEFGHJKLMNP',
-    '晋': 'ABCDEFGHJKLM',
-    '蒙': 'ABCDEFGHJKLM',
-    '陕': 'ABCDEFGHJKUV',
-    '吉': 'ABCDEFGHJK',
-    '闽': 'ABCDEFGHJK',
-    '贵': 'ABCDEFGHJ',
-    '粤': 'ABCDEFGHJKLMNPQRSTUVWXY',
-    '青': 'ABCDEFGH',
-    '藏': 'ABCDEFGH',
-    '川': 'ABCDEFGHJKLMNPQRSTUVW',
-    '宁': 'ABCDE',
-    '琼': 'ABCDE'
-  };
+  // 数据层与运营管理端共用：统一读写 parking/store.js 中的共享状态。
+  var store = window.LwParkStore;
 
   var state = null;
   var currentQuote = null;
@@ -86,89 +45,17 @@
       .replace(/"/g, '&quot;');
   }
 
-  function createDefaultState() {
-    var now = nowMs();
-    return {
-      version: 1,
-      member: {
-        id: 'M001',
-        name: 'lw',
-        level: 'V3',
-        pearls: 1280,
-        boundPlates: ['苏E8K521', '苏A12345']
-      },
-      benefitUsage: {},
-      autopay: false,
-      activeSessions: [
-        {
-          id: 'S' + now + '1',
-          plate: '苏E8K521',
-          enterAt: now - 105 * 60 * 1000,
-          gate: '东入口'
-        },
-        {
-          id: 'S' + now + '2',
-          plate: '苏A12345',
-          enterAt: now - 760 * 60 * 1000,
-          gate: '东入口'
-        },
-        {
-          id: 'S' + now + '3',
-          plate: '苏E7T330',
-          enterAt: now - 18 * 60 * 1000,
-          gate: '地下车库入口'
-        }
-      ],
-      paidRecords: [
-        {
-          id: 'P' + (now - 86400000),
-          plate: '苏E6D207',
-          enterAt: now - 28 * 60 * 60 * 1000,
-          leftAt: now - 25 * 60 * 60 * 1000,
-          minutes: 180,
-          baseFee: 20,
-          feeAfterFree: 20,
-          discount: 0,
-          finalFee: 20,
-          freeMinutes: 0,
-          memberLevel: '',
-          invoiceRequested: false
-        },
-        {
-          id: 'P' + (now - 172800000),
-          plate: '苏A12345',
-          enterAt: now - 51 * 60 * 60 * 1000,
-          leftAt: now - 48 * 60 * 60 * 1000,
-          minutes: 180,
-          baseFee: 20,
-          feeAfterFree: 4,
-          discount: 0,
-          finalFee: 4,
-          freeMinutes: 120,
-          memberLevel: 'V3',
-          invoiceRequested: true
-        }
-      ]
-    };
-  }
-
   function loadState() {
-    try {
-      var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (saved && saved.version === 1 && Array.isArray(saved.activeSessions) &&
-          Array.isArray(saved.paidRecords) && saved.member) {
-        state = saved;
-        return;
-      }
-    } catch (e) {}
-    state = createDefaultState();
-    saveState();
+    state = store.load();
   }
 
   function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {}
+    store.save(state);
+  }
+
+  // 车主端当前会员：M001（lw）。
+  function myMember() {
+    return store.primaryMember(state);
   }
 
   function showToast(message) {
@@ -182,79 +69,23 @@
   }
 
   function normalizePlate(raw) {
-    return String(raw || '').replace(/^\s+|\s+$/g, '').toUpperCase();
+    return store.normalizePlate(raw);
   }
 
   function validatePlate(raw) {
-    var plate = normalizePlate(raw);
-    if (!plate) return { ok: false, message: '请输入车牌号' };
-    if (/\s/.test(plate)) return { ok: false, message: '车牌号中不能包含空格' };
-    if (PROVINCES.indexOf(plate.charAt(0)) === -1) {
-      return { ok: false, message: '请选择正确的省份简称' };
-    }
-    var regionPattern = /^[A-HJ-NP-Z]$/;
-    var serialPattern = /^[A-HJ-NP-Z0-9]+$/;
-    if (!regionPattern.test(plate.charAt(1))) {
-      return { ok: false, message: '请输入正确的发牌机关字母' };
-    }
-    var allowedRegions = REGION_LETTERS[plate.charAt(0)] || '';
-    if (allowedRegions.indexOf(plate.charAt(1)) === -1) {
-      return { ok: false, message: '该省份没有这名发牌机关代号' };
-    }
-    if (plate.length === 7 && serialPattern.test(plate.slice(2))) {
-      return { ok: true, plate: plate, kind: 'ordinary' };
-    }
-    if (plate.length === 8 && (plate.charAt(2) === 'D' || plate.charAt(2) === 'F') &&
-        serialPattern.test(plate.slice(3))) {
-      return { ok: true, plate: plate, kind: 'new-energy' };
-    }
-    return { ok: false, message: '车牌格式不正确，请核对后重试' };
-  }
-
-  function cycleFee(minutes) {
-    var total = Math.max(0, Math.floor(minutes));
-    if (total <= CONFIG.freeMinutes) {
-      return { billableMinutes: 0, units: 0, rawAmount: 0, amount: 0 };
-    }
-    var billable = total - CONFIG.freeMinutes;
-    var units = Math.ceil(billable / CONFIG.unitMinutes);
-    var raw = units * CONFIG.pricePerUnit;
-    return {
-      billableMinutes: billable,
-      units: units,
-      rawAmount: raw,
-      amount: Math.min(raw, CONFIG.capAmount)
-    };
+    return store.validatePlate(raw);
   }
 
   function calculateBaseFee(minutes) {
-    var total = Math.max(0, Math.floor(minutes));
-    var fullCycles = Math.floor(total / CONFIG.cycleMinutes);
-    var remainderMinutes = total % CONFIG.cycleMinutes;
-    var remainder = cycleFee(remainderMinutes);
-    return {
-      minutes: total,
-      fullCycles: fullCycles,
-      remainderMinutes: remainderMinutes,
-      billableMinutes: remainder.billableMinutes,
-      units: remainder.units,
-      rawAmount: remainder.rawAmount,
-      amount: fullCycles * CONFIG.capAmount + remainder.amount
-    };
+    return store.calculateBaseFee(minutes);
   }
 
   function memberLevelFreeMinutes(level) {
-    if (level === 'V3') return 120;
-    if (level === 'V4') return 180;
-    if (level === 'V5') return 360;
-    return 0;
+    return store.memberLevelFreeMinutes(level);
   }
 
   function memberForPlate(plate) {
-    if (state.member.boundPlates.indexOf(plate) >= 0) {
-      return state.member;
-    }
-    return null;
+    return store.findMemberByPlate(state, plate);
   }
 
   function benefitKey(member, plate, timestamp) {
@@ -275,7 +106,7 @@
 
   function renderMemberSummary() {
     var pearl = document.getElementById('memberPearlCount');
-    if (pearl) pearl.textContent = state.member.pearls + ' 珑珠';
+    if (pearl) pearl.textContent = myMember().pearls + ' 珑珠';
   }
 
   function switchTab(tab) {
@@ -394,11 +225,11 @@
       return;
     }
     var plate = checked.plate;
-    var session = state.activeSessions.find(function (item) {
+    var session = state.stack.find(function (item) {
       return item.plate === plate;
     });
     if (!session) {
-      var paid = state.paidRecords.find(function (item) {
+      var paid = state.records.find(function (item) {
         return item.plate === plate;
       });
       if (paid) {
@@ -442,6 +273,7 @@
     }
     currentQuote = {
       sessionId: session.id,
+      memberId: member ? member.id : '',
       plate: plate,
       gate: session.gate || '停车场入口',
       enterAt: session.enterAt,
@@ -457,15 +289,19 @@
   }
 
   function renderPaidReceipt(record) {
+    var paidAmount = Number(record.amount != null ? record.amount : (record.finalFee || 0));
+    var durationMinutes = record.minutes != null
+      ? record.minutes
+      : Math.floor((record.seconds || 0) / 60);
     var html = '<h2 class="modal-title">停车缴费记录</h2>' +
       '<p class="modal-subtitle">该车辆当前没有待缴费用</p>' +
       '<div class="status-hero">' +
       '<div class="plate-number">' + escapeHtml(record.plate) + '</div>' +
-      '<div class="amount"><small>¥</small>' + record.finalFee.toFixed(2) + '</div>' +
+      '<div class="amount"><small>¥</small>' + paidAmount.toFixed(2) + '</div>' +
       '<div class="fee-lines">' +
       feeLine('入场时间', formatDateTime(record.enterAt)) +
-      feeLine('离场时间', formatDateTime(record.leftAt)) +
-      feeLine('停车时长', formatDuration(record.minutes)) +
+      feeLine('离场时间', formatDateTime(record.leaveAt)) +
+      feeLine('停车时长', formatDuration(durationMinutes)) +
       feeLine('支付状态', '已支付') +
       '</div></div>' +
       '<button class="modal-action" id="receiptClose">完成</button>';
@@ -475,32 +311,53 @@
 
   function confirmPayment(quote, usePearls) {
     var now = nowMs();
+    var index = state.stack.findIndex(function (item) {
+      return item.id === quote.sessionId || item.plate === quote.plate;
+    });
+    // 车主端打开缴费弹窗期间，管理端可能已经办理了该车离场：以共享数据为准重新校验。
+    if (index < 0) {
+      closeModal();
+      showToast('该车辆已离场或记录已更新，请重新查询');
+      return;
+    }
+    var member = store.findMemberById(state, quote.memberId) || memberForPlate(quote.plate);
     var discount = usePearls ? quote.pearlAvailableYuan : 0;
     var finalFee = Math.max(0, quote.feeAfterFree - discount);
-    if (discount > 0) {
-      state.member.pearls -= discount * 10;
+    if (discount > 0 && member) {
+      member.pearls -= discount * 10;
     }
-    if (quote.usedFreeBenefit) {
-      state.benefitUsage[benefitKey(state.member, quote.plate, now)] = true;
+    if (quote.usedFreeBenefit && member) {
+      state.benefitUsage[benefitKey(member, quote.plate, now)] = true;
     }
-    state.activeSessions = state.activeSessions.filter(function (item) {
-      return item.id !== quote.sessionId;
-    });
-    state.paidRecords.unshift({
-      id: 'P' + now,
+    // 缴费成功后车辆离场：从场内栈移除，并让便道队头按顺序补位（补位后重新计时）。
+    state.stack.splice(index, 1);
+    while (state.stack.length < state.capacity && state.waiting.length) {
+      var nextCar = state.waiting.shift();
+      state.stack.push({
+        id: store.nextId(state, 'C'),
+        plate: nextCar.plate,
+        enterAt: now
+      });
+    }
+    var seconds = Math.max(0, Math.floor((now - quote.enterAt) / 1000));
+    state.records.unshift({
+      id: store.nextId(state, 'R'),
       plate: quote.plate,
       enterAt: quote.enterAt,
-      leftAt: now,
+      leaveAt: now,
+      seconds: seconds,
       minutes: quote.minutes,
+      amount: finalFee,
       baseFee: quote.baseFee,
       feeAfterFree: quote.feeAfterFree,
       discount: discount,
       finalFee: finalFee,
       freeMinutes: quote.freeMinutes,
       memberLevel: quote.level,
-      invoiceRequested: false
+      invoiceRequested: false,
+      paidBy: 'customer'
     });
-    if (state.paidRecords.length > 80) state.paidRecords.length = 80;
+    if (state.records.length > 200) state.records.length = 200;
     saveState();
     renderMemberSummary();
     closeModal();
@@ -511,15 +368,19 @@
   function renderRecordsModal() {
     var html = '<h2 class="modal-title">缴费记录</h2>' +
       '<p class="modal-subtitle">最近完成的停车缴费</p>';
-    if (!state.paidRecords.length) {
+    if (!state.records.length) {
       html += '<div class="list-empty">暂无缴费记录</div>';
     } else {
       html += '<div class="record-list">';
-      state.paidRecords.slice(0, 20).forEach(function (record) {
+      state.records.slice(0, 20).forEach(function (record) {
+        var amount = Number(record.amount != null ? record.amount : (record.finalFee || 0));
+        var durationMinutes = record.minutes != null
+          ? record.minutes
+          : Math.floor((record.seconds || 0) / 60);
         html += '<div class="record-item"><div><strong>' + escapeHtml(record.plate) +
-          '</strong><br><span>' + formatDateTime(record.leftAt) + ' · ' +
-          formatDuration(record.minutes) + '</span></div><em>¥' +
-          record.finalFee.toFixed(2) + '</em></div>';
+          '</strong><br><span>' + formatDateTime(record.leaveAt) + ' · ' +
+          formatDuration(durationMinutes) + '</span></div><em>¥' +
+          amount.toFixed(2) + '</em></div>';
       });
       html += '</div>';
     }
@@ -527,9 +388,10 @@
   }
 
   function renderVehiclesModal() {
+    var member = myMember();
     var html = '<h2 class="modal-title">我的车辆</h2>' +
-      '<p class="modal-subtitle">已绑定至会员账户 ' + state.member.id + '</p>';
-    state.member.boundPlates.forEach(function (plate) {
+      '<p class="modal-subtitle">已绑定至会员账户 ' + member.id + '</p>';
+    member.plates.forEach(function (plate) {
       var checked = validatePlate(plate);
       html += '<div class="vehicle-card"><div><strong>' + escapeHtml(plate) +
         '</strong><br><span>已绑定 · 可享会员停车权益</span></div>' +
@@ -552,15 +414,15 @@
         showToast(checked.message);
         return;
       }
-      if (state.member.boundPlates.indexOf(checked.plate) >= 0) {
+      if (member.plates.indexOf(checked.plate) >= 0) {
         showToast('该车牌已绑定');
         return;
       }
-      if (state.member.boundPlates.length >= 6) {
+      if (member.plates.length >= 6) {
         showToast('最多绑定 6 个车牌');
         return;
       }
-      state.member.boundPlates.push(checked.plate);
+      member.plates.push(checked.plate);
       saveState();
       renderVehiclesModal();
       showToast('车牌绑定成功');
@@ -568,7 +430,7 @@
     document.querySelectorAll('.unbind-btn').forEach(function (button) {
       button.addEventListener('click', function () {
         var plate = button.getAttribute('data-unbind-plate');
-        state.member.boundPlates = state.member.boundPlates.filter(function (item) {
+        member.plates = member.plates.filter(function (item) {
           return item !== plate;
         });
         saveState();
@@ -579,8 +441,8 @@
   }
 
   function renderInvoiceModal() {
-    var eligible = state.paidRecords.filter(function (record) {
-      return record.finalFee > 0;
+    var eligible = state.records.filter(function (record) {
+      return Number(record.amount != null ? record.amount : (record.finalFee || 0)) > 0;
     });
     var html = '<h2 class="modal-title">开具发票</h2>' +
       '<p class="modal-subtitle">可开具停车服务电子发票</p>';
@@ -589,9 +451,10 @@
     } else {
       html += '<div class="record-list">';
       eligible.slice(0, 20).forEach(function (record) {
+        var amount = Number(record.amount != null ? record.amount : (record.finalFee || 0));
         html += '<div class="record-item"><div><strong>' + escapeHtml(record.plate) +
-          '</strong><br><span>' + formatDateTime(record.leftAt) + ' · ¥' +
-          record.finalFee.toFixed(2) + '</span></div>' +
+          '</strong><br><span>' + formatDateTime(record.leaveAt) + ' · ¥' +
+          amount.toFixed(2) + '</span></div>' +
           '<button class="invoice-btn" data-invoice-id="' + record.id + '">' +
           (record.invoiceRequested ? '已申请' : '申请开票') + '</button></div>';
       });
@@ -601,7 +464,7 @@
     document.querySelectorAll('.invoice-btn').forEach(function (button) {
       button.addEventListener('click', function () {
         var id = button.getAttribute('data-invoice-id');
-        state.paidRecords.forEach(function (record) {
+        state.records.forEach(function (record) {
           if (record.id === id) record.invoiceRequested = true;
         });
         saveState();
@@ -726,6 +589,12 @@
     button.addEventListener('click', function () {
       handleAction(button.getAttribute('data-action'));
     });
+  });
+
+  // 管理端办理入场/离场后，车主端在同一浏览器里自动刷新会员信息与查询数据。
+  store.subscribe(function (freshState) {
+    state = freshState;
+    renderMemberSummary();
   });
 
   loadState();
