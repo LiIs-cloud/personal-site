@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>停车场管理系统演示 | lw</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../"><span class="diamond"></span> lw · 课程设计</a>
+      <a class="back-link" href="../">返回个人主页</a>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">DATA STRUCTURE COURSE DESIGN</div>
+        <h1>单通道停车场管理系统</h1>
+        <p>顺序栈模拟停车场，循环队列模拟便道，辅助栈完成离场让路与顺序恢复。</p>
+      </div>
+      <div class="hero-status">
+        <div class="status-label">演示时间</div>
+        <div class="clock" id="clock">08:00</div>
+        <div class="clock-actions">
+          <button data-advance="10">+10分</button>
+          <button data-advance="30">+30分</button>
+          <button data-advance="60">+1小时</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="notice">
+      <strong>浏览器演示版</strong>
+      规则与 C++ 核心一致，使用本地模拟时钟和浏览器存储；公开网页不会访问你电脑上的
+      C++ 服务。真实联调请运行 Windows 图形界面并连接微信开发者工具。
+    </section>
+
+    <section class="control-card">
+      <div>
+        <div class="section-title">车辆入场</div>
+        <div class="rule-line" id="ruleLine"></div>
+      </div>
+      <div class="arrive-row">
+        <input id="plateInput" maxlength="8" placeholder="输入车牌，例如 苏A12345">
+        <button class="primary" id="arriveBtn">车辆入场</button>
+        <button id="resetBtn">重置演示</button>
+      </div>
+      <div class="counts" id="counts"></div>
+    </section>
+
+    <section class="dashboard">
+      <div class="panel parking-panel">
+        <div class="panel-head">
+          <div>
+            <h2>停车场车位</h2>
+            <p>上方靠近出口，点击车辆办理离场</p>
+          </div>
+          <span class="tag">顺序栈 · LIFO</span>
+        </div>
+        <div class="slots" id="slots"></div>
+      </div>
+
+      <div class="side-column">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>便道等候</h2>
+              <p>队头进入停车场，等待期间不计费</p>
+            </div>
+            <span class="tag amber">循环队列 · FIFO</span>
+          </div>
+          <div class="waiting" id="waiting"></div>
+        </div>
+
+        <div class="panel action-panel">
+          <div class="panel-head">
+            <div>
+              <h2>最近操作</h2>
+              <p>显示让路、恢复和补位的先后顺序</p>
+            </div>
+          </div>
+          <div class="action-empty" id="lastAction">还没有操作记录</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="summary">
+      <div class="summary-item">
+        <span>免费时长</span><strong>30 分钟</strong>
+      </div>
+      <div class="summary-item">
+        <span>计费单位</span><strong>4 元 / 30 分钟</strong>
+      </div>
+      <div class="summary-item">
+        <span>周期封顶</span><strong>80 元 / 24 小时</strong>
+      </div>
+      <div class="summary-item">
+        <span>便道容量</span><strong>10 辆</strong>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
