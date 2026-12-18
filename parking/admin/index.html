@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>停车场运营中心 | LwPark</title>
-  <link rel="stylesheet" href="style.css?v=20261219-011849">
+  <link rel="stylesheet" href="style.css?v=20261219-013724">
 </head>
 <body>
   <aside class="sidebar">
@@ -97,6 +97,13 @@
               <span data-stage="return">按原序回库</span><b>→</b>
               <span data-stage="queue">便道队头入库</span>
             </div>
+            <div class="animation-toolbar">
+              <span>动画速度</span>
+              <button class="active" data-animation-speed="clear">清晰</button>
+              <button data-animation-speed="normal">标准</button>
+              <button data-animation-speed="fast">快速</button>
+              <button id="skipAnimationBtn" class="skip-btn">跳过当前动画</button>
+            </div>
             <div class="action-banner" id="actionBanner">机械车库就绪，等待车辆操作</div>
           </section>
 
@@ -160,7 +167,7 @@
     </div>
   </div>
   <div class="toast" id="toast" hidden></div>
-  <script src="../store.js?v=20261219-011849"></script>
-  <script src="app.js?v=20261219-011849"></script>
+  <script src="../store.js?v=20261219-013724"></script>
+  <script src="app.js?v=20261219-013724"></script>
 </body>
 </html>
