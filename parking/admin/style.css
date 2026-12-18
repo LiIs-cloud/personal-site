@@ -638,6 +638,17 @@ body.overview-mode .parking-panel .panel-head { flex: 0 0 auto; margin-bottom: 8
 body.overview-mode .entry-bar { flex: 0 0 auto; margin-bottom: 8px; padding: 7px 8px; }
 body.overview-mode .entry-bar input,
 body.overview-mode .entry-bar button { height: 32px; }
+body.overview-mode .entry-bar input {
+  width: auto;
+  min-width: 120px;
+  flex: 1 1 150px;
+}
+body.overview-mode .entry-bar button {
+  flex: 0 0 auto;
+  padding: 0 11px;
+  white-space: nowrap;
+}
+body.overview-mode .entry-hint { display: none; }
 body.overview-mode #slotGrid {
   flex: 1 1 auto;
   min-height: 0;
@@ -748,7 +759,238 @@ body.overview-mode .qr-placeholder strong { font-size: 10px; }
 body.overview-mode .qr-placeholder span { font-size: 8px; }
 body.overview-mode .recent-panel { display: none; }
 
+/* 机械式立体停车库：左侧横向便道与搬运缓冲区，右侧竖置机械停车塔。 */
+body.overview-mode .mechanical-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px 220px;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.mechanical-left {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.mechanical-left .panel { min-width: 0; min-height: 0; overflow: hidden; }
+.control-panel { padding: 11px 13px; }
+.control-panel .panel-head { margin-bottom: 7px; }
+.control-panel .entry-bar { margin: 0; }
+
+.horizontal-queue,
+.horizontal-buffer {
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.lane-arrow {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 6px 7px;
+  color: #98a4b3;
+  font-size: 9px;
+}
+.lane-arrow span { color: #9d661b; font-weight: 700; }
+
+.horizontal-queue .queue-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid #e0e7ef;
+  border-radius: 10px;
+  background:
+    linear-gradient(90deg, rgba(211, 220, 231, .38) 1px, transparent 1px) 0 0 / 30px 30px,
+    #f8fafc;
+  overflow: hidden;
+  align-content: center;
+}
+
+.queue-slot {
+  min-width: 0;
+  min-height: 0;
+  height: 68px;
+  align-self: center;
+  border-radius: 7px;
+  padding: 5px 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-align: center;
+  overflow: hidden;
+}
+.queue-slot.empty {
+  color: #a0acb9;
+  border: 1px dashed #cfd8e3;
+  background: rgba(255,255,255,.65);
+  font-size: 9px;
+}
+.queue-slot.occupied {
+  border: 1px solid #edc77f;
+  background: linear-gradient(180deg, #fff8ea, #ffefcf);
+  cursor: pointer;
+}
+.queue-slot.occupied.head {
+  border: 2px solid #d88717;
+  box-shadow: 0 0 0 3px rgba(216, 135, 23, .09);
+}
+.queue-order { color: #a76712; font-size: 7px; white-space: nowrap; }
+.queue-slot strong {
+  max-width: 100%;
+  color: #643f0d;
+  font-size: clamp(7px, .62vw, 10px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.queue-slot small { color: #9a7b4b; font-size: 7px; white-space: nowrap; }
+
+.horizontal-buffer .temp-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-auto-rows: minmax(34px, 1fr);
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid #e3d8f4;
+  border-radius: 10px;
+  background: #faf7ff;
+  overflow: hidden;
+}
+.horizontal-buffer .temp-item {
+  min-width: 0;
+  padding: 4px 2px;
+  justify-content: center;
+  text-align: center;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 8px;
+}
+.horizontal-buffer .temp-item strong {
+  max-width: 100%;
+  font-size: clamp(7px, .58vw, 9px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.horizontal-buffer .temp-item small { font-size: 7px; }
+.horizontal-buffer .empty-state { grid-column: 1 / -1; padding: 28px 0; }
+
+.vertical-stack-panel {
+  min-height: 0;
+  height: 100%;
+  padding: 11px 10px !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.vertical-stack-panel .panel-head { flex: 0 0 auto; margin-bottom: 4px; }
+.count-pill.blue { color: #225ca6; background: #eaf2ff; }
+
+.lift-direction {
+  flex: 0 0 auto;
+  height: 19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #708095;
+  font-size: 8px;
+  letter-spacing: .04em;
+}
+.lift-direction.top { color: #b36c14; font-weight: 700; }
+
+.vertical-stack {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: repeat(50, minmax(0, 1fr));
+  gap: 1px;
+  padding: 4px 5px;
+  border: 2px solid #334f70;
+  border-radius: 9px;
+  background:
+    linear-gradient(90deg, transparent 49%, rgba(92, 132, 178, .23) 50%, transparent 51%),
+    #172b43;
+  box-shadow: inset 0 0 16px rgba(0,0,0,.2);
+  overflow: hidden;
+}
+
+.rack-slot {
+  min-height: 0;
+  border-radius: 3px;
+  padding: 0 5px;
+  display: grid;
+  grid-template-columns: 27px 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+}
+.rack-slot.empty {
+  border: 1px solid rgba(137, 166, 198, .15);
+  background: rgba(255,255,255,.025);
+  color: rgba(182, 202, 224, .42);
+}
+.rack-slot.occupied {
+  border: 1px solid #57b896;
+  background: linear-gradient(90deg, #eefbf5, #dcf5e9);
+  color: #185d42;
+  cursor: pointer;
+}
+.rack-slot.occupied.top {
+  border-color: #e3a13f;
+  box-shadow: inset 3px 0 0 #e3a13f;
+}
+.rack-slot.occupied.animating,
+.vertical-stack.animating .rack-slot { animation: rack-pulse .25s ease-out; }
+@keyframes rack-pulse {
+  from { opacity: .5; transform: translateX(4px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.rack-position { color: #72859a; font-size: 7px; text-align: center; }
+.rack-slot.occupied .rack-position { color: #4d806c; }
+.rack-plate {
+  font-size: clamp(7px, .56vw, 10px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rack-detail {
+  color: #49705f;
+  font-size: clamp(6px, .48vw, 8.5px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rack-empty { font-size: 7px; }
+.rack-top-tag {
+  padding: 1px 4px;
+  border-radius: 999px;
+  color: #fff;
+  background: #dc8c20;
+  font-size: 6px;
+  white-space: nowrap;
+}
+
+body.overview-mode .mechanical-layout .animation-flow { margin-top: 0; }
+body.overview-mode .mechanical-layout .action-banner { margin-top: 0; }
+
 @media (max-width: 1220px) {
+  body.overview-mode .mechanical-layout { grid-template-columns: minmax(0, 1fr) 320px; }
+  body.overview-mode .mechanical-layout .qr-column { display: none; }
   .overview-grid { grid-template-columns: 1fr; }
   .parking-panel { grid-column: auto; }
   .floor-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
