@@ -757,6 +757,22 @@ button { cursor: pointer; }
 .vehicle-card strong { font-size: 18px; letter-spacing: 0.06em; }
 .vehicle-card span { color: var(--muted); font-size: 12px; }
 .vehicle-card .bound { color: var(--green); }
+.vehicle-card .invalid { color: var(--red); }
+
+.vehicle-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.unbind-btn {
+  border: 1px solid #e3cfc0;
+  border-radius: 999px;
+  padding: 6px 11px;
+  color: var(--warm-deep);
+  background: #fff;
+  font-size: 12px;
+}
 
 .toast {
   position: fixed;
