@@ -45,7 +45,7 @@
         <div class="kpi-grid">
           <article class="kpi-card">
             <div class="kpi-icon blue">P</div>
-            <div><span>停车场信息</span><strong>云栖广场停车场</strong><small id="capacitySummary">容量 18 辆 · 便道 10 辆</small></div>
+            <div><span>停车场信息</span><strong>云栖广场停车场</strong><small id="capacitySummary">2层共150辆 · 便道10辆</small></div>
           </article>
           <article class="kpi-card">
             <div class="kpi-icon amber">↕</div>
@@ -70,18 +70,41 @@
               </div>
               <div class="capacity-control">
                 <label for="capacityInput">停车场容量</label>
-                <input id="capacityInput" type="number" min="1" max="100" value="18">
+                <input id="capacityInput" type="number" min="1" max="200" value="150">
                 <button id="applyCapacity">应用</button>
               </div>
             </div>
             <div class="entry-bar">
               <input id="plateInput" maxlength="8" placeholder="输入车牌号，例如 苏J11111">
               <button class="primary" id="arriveBtn">车辆入场</button>
-              <span class="entry-hint">满场自动进入便道队列，等待时间不计费</span>
+              <button class="ghost" id="batchArriveBtn">批量登记20辆</button>
+              <span class="entry-hint">2层共享一个栈序，满场后进入便道FIFO队列</span>
             </div>
-            <div class="lane-label top"><span>出口 / 入口</span><i></i></div>
-            <div class="slot-grid" id="slotGrid"></div>
-            <div class="lane-label bottom"><i></i><span>场内最里面</span></div>
+            <div id="slotGrid">
+              <div class="floor-section">
+                <div class="floor-title">
+                  <span class="floor-badge">2F</span>
+                  <strong>出口层</strong>
+                  <small id="floor2Range">车位 150 → 76 · 靠近出口 / 栈顶方向</small>
+                </div>
+                <div class="slot-grid floor-grid" id="floor2Grid"></div>
+              </div>
+              <div class="floor-section">
+                <div class="floor-title">
+                  <span class="floor-badge lower">1F</span>
+                  <strong>场内深处</strong>
+                  <small id="floor1Range">车位 75 → 1 · 最先进场 / 栈底方向</small>
+                </div>
+                <div class="slot-grid floor-grid" id="floor1Grid"></div>
+              </div>
+            </div>
+            <div class="animation-flow" id="animationFlow">
+              <span data-stage="park">停车场栈</span><b>→</b>
+              <span data-stage="temp">辅助栈让路</span><b>→</b>
+              <span data-stage="exit">目标车离场</span><b>→</b>
+              <span data-stage="return">原序恢复</span><b>→</b>
+              <span data-stage="queue">便道补位</span>
+            </div>
             <div class="action-banner" id="actionBanner">系统就绪，等待车辆操作</div>
           </section>
 
