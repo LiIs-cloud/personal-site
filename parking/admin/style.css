@@ -651,9 +651,9 @@ body.overview-mode .entry-bar { flex: 0 0 auto; margin-bottom: 8px; padding: 7px
 body.overview-mode .entry-bar input,
 body.overview-mode .entry-bar button { height: 32px; }
 body.overview-mode .entry-bar input {
-  width: auto;
-  min-width: 120px;
-  flex: 1 1 150px;
+  width: 220px;
+  min-width: 180px;
+  flex: 0 0 220px;
 }
 body.overview-mode .entry-bar button {
   flex: 0 0 auto;
@@ -776,7 +776,7 @@ body.overview-mode .mechanical-layout {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 460px 180px;
+  grid-template-columns: minmax(0, 1fr) 500px;
   gap: 12px;
   overflow: hidden;
 }
@@ -794,6 +794,7 @@ body.overview-mode .mechanical-layout {
 .control-panel { padding: 11px 13px; }
 .control-panel .panel-head { margin-bottom: 7px; }
 .control-panel .entry-bar { margin: 0; }
+.entry-bar .ghost.danger { color: #b84949; border-color: #edcccc; background: #fff8f8; }
 
 .horizontal-queue,
 .horizontal-buffer {
@@ -956,7 +957,7 @@ body.overview-mode .mechanical-layout {
   align-items: center;
   gap: 6px;
   color: #a9bfd8;
-  font-size: 8px;
+  font-size: 9px;
 }
 .mech-level-title strong { color: #f0c47b; font-size: 10px; }
 
@@ -997,6 +998,16 @@ body.overview-mode .mechanical-layout {
   border-color: #e3a13f;
   box-shadow: inset 0 3px 0 #e3a13f;
 }
+.rack-slot.occupied.selected {
+  border-color: #e05c5c;
+  background: linear-gradient(145deg, #fff4f4, #ffe3e3);
+  box-shadow: 0 0 0 2px rgba(224, 92, 92, .16);
+  animation: selected-pulse .75s ease-in-out infinite alternate;
+}
+@keyframes selected-pulse {
+  from { box-shadow: 0 0 0 1px rgba(224, 92, 92, .12); }
+  to { box-shadow: 0 0 0 4px rgba(224, 92, 92, .22); }
+}
 .rack-slot.occupied.animating,
 .vertical-stack.animating .rack-slot { animation: rack-pulse .25s ease-out; }
 @keyframes rack-pulse {
@@ -1014,7 +1025,7 @@ body.overview-mode .mechanical-layout {
 .rack-slot.occupied .rack-position { color: #4d806c; }
 .rack-plate {
   max-width: 100%;
-  font-size: clamp(10px, .72vw, 12px);
+  font-size: clamp(11px, .76vw, 13px);
   line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;
@@ -1022,8 +1033,8 @@ body.overview-mode .mechanical-layout {
 }
 .rack-detail {
   color: #49705f;
-  font-size: clamp(7px, .5vw, 9px);
-  line-height: 1.15;
+  font-size: clamp(8px, .54vw, 10px);
+  line-height: 1.2;
   white-space: normal;
   overflow: hidden;
 }
