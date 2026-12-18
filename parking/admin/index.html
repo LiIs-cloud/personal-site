@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>停车场运营中心 | LwPark</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="../../"><span class="brand-mark">L</span><div><strong>LwPark</strong><small>SMART PARKING</small></div></a>
+    <div class="venue-card">
+      <span>当前车场</span>
+      <strong>云栖广场停车场</strong>
+      <small>海州市 · 中央商务区</small>
+    </div>
+    <nav class="side-nav">
+      <button class="active" data-section="overview"><i>▦</i>运营总览</button>
+      <button data-section="vehicles"><i>P</i>车辆管理</button>
+      <button data-section="members"><i>V</i>会员中心</button>
+      <button data-section="records"><i>¥</i>收费记录</button>
+      <button data-section="rates"><i>≡</i>费率规则</button>
+    </nav>
+    <div class="side-footer">
+      <span class="online-dot"></span>
+      <div><strong>系统运行正常</strong><small>本地服务已连接</small></div>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div>
+        <span class="eyebrow">PARKING OPERATIONS</span>
+        <h1 id="pageHeading">停车场运营中心</h1>
+      </div>
+      <div class="topbar-actions">
+        <div class="live-clock"><span>当前时间</span><strong id="clockText">--</strong></div>
+        <a class="owner-link" href="../">车主缴费端</a>
+        <div class="operator"><span>LW</span><div><strong>管理员</strong><small>超级管理员</small></div></div>
+      </div>
+    </header>
+
+    <main>
+      <section class="dashboard-section active" id="section-overview">
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <div class="kpi-icon blue">P</div>
+            <div><span>停车场信息</span><strong>云栖广场停车场</strong><small id="capacitySummary">容量 18 辆 · 便道 10 辆</small></div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-icon amber">↕</div>
+            <div><span>今日进出量</span><strong id="flowValue">入场 0 / 离场 0</strong><small>实时车流统计</small></div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-icon green">空</div>
+            <div><span>空车位</span><strong id="emptyValue">0 辆</strong><small id="occupiedHint">已占用 0 辆</small></div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-icon warm">¥</div>
+            <div><span>累计总收费</span><strong id="revenueValue">¥0.00</strong><small id="recordCount">共 0 笔停车记录</small></div>
+          </article>
+        </div>
+
+        <div class="overview-grid">
+          <section class="panel parking-panel">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">REAL-TIME MAP</span>
+                <h2>停车场实时车位</h2>
+              </div>
+              <div class="capacity-control">
+                <label for="capacityInput">停车场容量</label>
+                <input id="capacityInput" type="number" min="1" max="100" value="18">
+                <button id="applyCapacity">应用</button>
+              </div>
+            </div>
+            <div class="entry-bar">
+              <input id="plateInput" maxlength="8" placeholder="输入车牌号，例如 苏J11111">
+              <button class="primary" id="arriveBtn">车辆入场</button>
+              <span class="entry-hint">满场自动进入便道队列，等待时间不计费</span>
+            </div>
+            <div class="lane-label top"><span>出口 / 入口</span><i></i></div>
+            <div class="slot-grid" id="slotGrid"></div>
+            <div class="lane-label bottom"><i></i><span>场内最里面</span></div>
+            <div class="action-banner" id="actionBanner">系统就绪，等待车辆操作</div>
+          </section>
+
+          <section class="middle-column">
+            <div class="panel queue-panel">
+              <div class="panel-head compact"><div><span class="eyebrow">FIFO QUEUE</span><h2>便道等候队列</h2></div><span class="count-pill" id="queueCount">0 / 10</span></div>
+              <div class="queue-list" id="queueList"></div>
+            </div>
+            <div class="panel stack-panel">
+              <div class="panel-head compact"><div><span class="eyebrow">TEMP STACK</span><h2>临时让路区</h2></div><span class="count-pill purple" id="tempCount">0 辆</span></div>
+              <div class="temp-list" id="tempList"></div>
+            </div>
+          </section>
+
+          <section class="qr-column">
+            <div class="panel qr-panel">
+              <div class="panel-head compact"><div><span class="eyebrow">MINI PROGRAM</span><h2>小程序入口</h2></div></div>
+              <div class="qr-placeholder">
+                <div class="qr-box"><span>二维码</span><small>预留位</small></div>
+                <div><strong>停车场管理端</strong><span>管理员扫码进入</span></div>
+              </div>
+              <div class="qr-placeholder">
+                <div class="qr-box"><span>二维码</span><small>预留位</small></div>
+                <div><strong>车主缴费端</strong><span>查询与缴费入口</span></div>
+              </div>
+              <div class="qr-placeholder">
+                <div class="qr-box"><span>二维码</span><small>预留位</small></div>
+                <div><strong>会员服务端</strong><span>权益与车辆入口</span></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel recent-panel">
+          <div class="panel-head compact"><div><span class="eyebrow">RECENT TRANSACTIONS</span><h2>最近停车记录</h2></div><button class="text-btn" data-section-link="records">查看全部</button></div>
+          <div class="records-table" id="recentRecords"></div>
+        </section>
+      </section>
+
+      <section class="dashboard-section" id="section-vehicles">
+        <div class="section-card">
+          <div class="section-card-head"><div><span class="eyebrow">VEHICLE OPERATIONS</span><h2>车辆管理</h2></div><span>场内与便道统一管理</span></div>
+          <div id="vehicleTables"></div>
+        </div>
+      </section>
+
+      <section class="dashboard-section" id="section-members">
+        <div class="section-card">
+          <div class="section-card-head"><div><span class="eyebrow">MEMBER PRIVILEGE</span><h2>会员中心</h2></div><span>V3 / V4 / V5 停车权益</span></div>
+          <div class="member-grid" id="memberGrid"></div>
+        </div>
+      </section>
+
+      <section class="dashboard-section" id="section-records">
+        <div class="section-card">
+          <div class="section-card-head"><div><span class="eyebrow">PAYMENT HISTORY</span><h2>收费记录</h2></div><span>按离场时间倒序</span></div>
+          <div class="records-table full" id="allRecords"></div>
+        </div>
+      </section>
+
+      <section class="dashboard-section" id="section-rates">
+        <div class="section-card">
+          <div class="section-card-head"><div><span class="eyebrow">PRICING POLICY</span><h2>费率规则</h2></div><span>云栖广场停车场标准费率</span></div>
+          <div class="rate-grid">
+            <article><span>01</span><h3>免费停放</h3><strong>30 分钟</strong><p>正式进入停车场后开始计时，便道等待不计费。</p></article>
+            <article><span>02</span><h3>计费单位</h3><strong>4 元 / 30 分钟</strong><p>超过免费时长后按半小时进位，不足30分钟按30分钟计。</p></article>
+            <article><span>03</span><h3>周期封顶</h3><strong>80 元 / 24 小时</strong><p>每个连续24小时周期最高80元，下一周期重新累计。</p></article>
+            <article><span>04</span><h3>会员权益</h3><strong>V3—V5</strong><p>V3免费2小时，V4免费3小时，V5免费6小时。</p></article>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-mask" id="modalMask" hidden>
+    <div class="modal-card">
+      <button class="modal-close" id="modalClose">×</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
