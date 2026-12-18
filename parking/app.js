@@ -11,6 +11,39 @@
   };
   var STORAGE_KEY = 'lwp_parking_commercial_v1';
   var PROVINCES = '京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼';
+  var REGION_LETTERS = {
+    '京': 'ABCDEFGHJKLMNPQY',
+    '津': 'ABCDEFGHJKLMNPQR',
+    '沪': 'ABCDEFGHJKLMNPQR',
+    '渝': 'ABCDEFGH',
+    '冀': 'ABCDEFGHJKLMX',
+    '豫': 'ABCDEFGHJKLMNPQRSUV',
+    '云': 'ABCDEFGHJKLMNPQRS',
+    '辽': 'ABCDEFGHJKLMNP',
+    '黑': 'ABCDEFGHJKLMN',
+    '湘': 'ABCDEFGHJKLMNU',
+    '皖': 'ABCDEFGHJKLMNPQRS',
+    '鲁': 'ABCDEFGHJKLMNPQRSUVY',
+    '新': 'ABCDEFGHJKLMNP',
+    '苏': 'ABCDEFGHJKLMNU',
+    '浙': 'ABCDEFGHJKL',
+    '赣': 'ABCDEFGHJKLM',
+    '鄂': 'ABCDEFGHJKLMNPQRS',
+    '桂': 'ABCDEFGHJKLMNPQR',
+    '甘': 'ABCDEFGHJKLMNP',
+    '晋': 'ABCDEFGHJKLM',
+    '蒙': 'ABCDEFGHJKLM',
+    '陕': 'ABCDEFGHJKUV',
+    '吉': 'ABCDEFGHJK',
+    '闽': 'ABCDEFGHJK',
+    '贵': 'ABCDEFGHJ',
+    '粤': 'ABCDEFGHJKLMNPQRSTUVWXY',
+    '青': 'ABCDEFGH',
+    '藏': 'ABCDEFGH',
+    '川': 'ABCDEFGHJKLMNPQRSTUVW',
+    '宁': 'ABCDE',
+    '琼': 'ABCDE'
+  };
 
   var state = null;
   var currentQuote = null;
@@ -163,6 +196,10 @@
     var serialPattern = /^[A-HJ-NP-Z0-9]+$/;
     if (!regionPattern.test(plate.charAt(1))) {
       return { ok: false, message: '请输入正确的发牌机关字母' };
+    }
+    var allowedRegions = REGION_LETTERS[plate.charAt(0)] || '';
+    if (allowedRegions.indexOf(plate.charAt(1)) === -1) {
+      return { ok: false, message: '该省份没有这名发牌机关代号' };
     }
     if (plate.length === 7 && serialPattern.test(plate.slice(2))) {
       return { ok: true, plate: plate, kind: 'ordinary' };
@@ -595,9 +632,9 @@
   function renderSupportModal() {
     openModal(
       '<h2 class="modal-title">联系客服</h2>' +
-      '<p class="modal-subtitle">狮山天街停车场服务台</p>' +
+      '<p class="modal-subtitle">云栖广场停车场服务台</p>' +
       '<div class="status-hero"><div class="plate-number" style="font-size:20px">' +
-      '0512-68712110</div>' +
+      '400-000-0000</div>' +
       '<div class="fee-lines">' +
       feeLine('服务时间', '24 小时') +
       feeLine('服务内容', '车牌查询 / 缴费异常 / 发票协助') +
@@ -649,7 +686,7 @@
     panel.hidden = !panel.hidden;
   });
   document.getElementById('citySelect').addEventListener('click', function () {
-    showToast('当前已开通苏州区域');
+    showToast('当前已开通海州市区域');
   });
   document.getElementById('headerMore').addEventListener('click', renderSupportModal);
   document.getElementById('modalMask').addEventListener('click', function (event) {
