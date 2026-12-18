@@ -221,7 +221,7 @@
 
   function renderSlots() {
     var current = now();
-    function slotHtml(position) {
+    function slotHtml(position, label) {
       var car = state.stack[position - 1];
       var top = car && position === state.stack.length;
       if (car) {
@@ -229,14 +229,14 @@
         var fee = calculateFee(elapsed);
         return '<button class="slot occupied ' + (top ? 'top' : '') +
           '" data-leave="' + escapeHtml(car.plate) + '">' +
-          '<span class="slot-no">车位 ' + position + '</span>' +
+          '<span class="slot-no">' + label + '</span>' +
           (top ? '<span class="slot-top-tag">出口侧</span>' : '') +
           '<div class="slot-plate">' + escapeHtml(car.plate) + '</div>' +
-          '<div class="slot-detail">停车 ' + formatDuration(elapsed) +
-          '<br>应收 ¥' + fee.toFixed(2) + '</div></button>';
+          '<div class="slot-detail">' + formatDuration(elapsed) +
+          ' · ¥' + fee.toFixed(2) + '</div></button>';
       }
-      return '<div class="slot empty"><span class="slot-no">车位 ' + position +
-        '</span><div class="slot-empty">空车位</div></div>';
+      return '<div class="slot empty"><span class="slot-no"></span>' +
+        '<div class="slot-empty">空位</div></div>';
     }
     var floorSize = Math.ceil(state.capacity / 2);
     document.getElementById('floor2Range').textContent =
@@ -244,13 +244,23 @@
       ' · 靠近出口 / 栈顶方向';
     document.getElementById('floor1Range').textContent =
       '车位 ' + floorSize + ' → 1 · 最先进场 / 栈底方向';
+    var lowerCount = Math.min(state.stack.length, floorSize);
+    var upperCount = Math.max(0, state.stack.length - floorSize);
+    var upperSlots = state.capacity - floorSize;
     var lowerHtml = '';
     var upperHtml = '';
-    for (var lower = floorSize; lower >= 1; lower--) {
-      lowerHtml += slotHtml(lower);
+    // 栈顶是最后入场的车辆，因此占用卡片从顶部第一行开始连续排列。
+    for (var lower = lowerCount; lower >= 1; lower--) {
+      lowerHtml += slotHtml(lower, '1F-' + lower);
     }
-    for (var upper = state.capacity; upper > floorSize; upper--) {
-      upperHtml += slotHtml(upper);
+    for (var lowerEmpty = lowerCount; lowerEmpty < floorSize; lowerEmpty++) {
+      lowerHtml += slotHtml(0, '');
+    }
+    for (var upper = upperCount; upper >= 1; upper--) {
+      upperHtml += slotHtml(floorSize + upper, '2F-' + upper);
+    }
+    for (var upperEmpty = upperCount; upperEmpty < upperSlots; upperEmpty++) {
+      upperHtml += slotHtml(0, '');
     }
     var lowerGrid = document.getElementById('floor1Grid');
     var upperGrid = document.getElementById('floor2Grid');
@@ -553,6 +563,7 @@
       document.querySelectorAll('.dashboard-section').forEach(function (panel) {
         panel.classList.toggle('active', panel.id === 'section-' + section);
       });
+      document.body.classList.toggle('overview-mode', section === 'overview');
       var names = { overview: '停车场运营中心', vehicles: '车辆管理', members: '会员中心', records: '收费记录', rates: '费率规则' };
       document.getElementById('pageHeading').textContent = names[section];
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -591,6 +602,7 @@
   });
 
   loadState();
+  document.body.classList.add('overview-mode');
   renderAll();
   setInterval(renderClock, 1000);
   setInterval(function () {
