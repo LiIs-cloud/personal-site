@@ -9,6 +9,7 @@
     cycleMinutes: 1440
   };
   var STORAGE_KEY = 'lwp_parking_ops_v1';
+  var sharedStore = window.LwParkStore || null;
   var WAITING_CAPACITY = 10;
   var COLUMN_COUNT = 10;
   var COLUMN_DEPTH = 5;
@@ -143,6 +144,10 @@
   }
 
   function loadState() {
+    if (sharedStore && sharedStore.load) {
+      state = sharedStore.load();
+      return;
+    }
     try {
       var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       if (saved && saved.version === 4 &&
@@ -177,6 +182,10 @@
   }
 
   function saveState() {
+    if (sharedStore && sharedStore.save) {
+      sharedStore.save(state);
+      return;
+    }
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
   }
 
@@ -841,6 +850,14 @@
 
   loadState();
   resetColumnBuffers();
+  if (sharedStore && sharedStore.subscribe) {
+    sharedStore.subscribe(function (nextState) {
+      if (animating) return;
+      state = nextState;
+      resetColumnBuffers();
+      renderAll();
+    });
+  }
   document.body.classList.add('overview-mode');
   renderAll();
   setInterval(renderClock, 1000);
