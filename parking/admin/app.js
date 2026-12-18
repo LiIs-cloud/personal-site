@@ -93,7 +93,9 @@
   function loadState() {
     try {
       var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (saved && saved.version === 3 && Array.isArray(saved.stack) && Array.isArray(saved.waiting)) {
+      if (saved && saved.version === 3 &&
+          Array.isArray(saved.stack) && saved.stack.length <= 50 &&
+          Array.isArray(saved.waiting)) {
         state = saved;
         enforceInvariants();
         saveState();
@@ -107,9 +109,8 @@
 
   function enforceInvariants() {
     var current = now();
-    if (state.stack.length > state.capacity) {
-      state.capacity = state.stack.length;
-    }
+    // 机械车库固定为5层×10位，共50个车位。
+    state.capacity = 50;
     // 停车场有空位时，便道队头必须先补位，不能出现“有空位却还有人等待”。
     while (state.stack.length < state.capacity && state.waiting.length) {
       var next = state.waiting.shift();
@@ -215,7 +216,6 @@
     document.getElementById('occupiedHint').textContent = '已占用 ' + occupied + ' 辆';
     document.getElementById('revenueValue').textContent = '¥' + revenue.toFixed(2);
     document.getElementById('recordCount').textContent = '共 ' + state.records.length + ' 笔停车记录';
-    document.getElementById('capacityInput').value = state.capacity;
   }
 
   function renderSlots() {
@@ -535,28 +535,6 @@
     };
   }
 
-  function applyCapacity() {
-    var value = Number(document.getElementById('capacityInput').value);
-    if (!Number.isInteger(value) || value < 1 || value > 100) {
-      return showToast('机械车位数必须是 1 到 100 的整数');
-    }
-    if (value < state.stack.length) {
-      return showToast('容量不能小于当前场内车辆数');
-    }
-    state.capacity = value;
-    var promoted = [];
-    while (state.stack.length < state.capacity && state.waiting.length) {
-      var next = state.waiting.shift();
-      state.stack.push({ id: nextId('C'), plate: next.plate, enterAt: now() });
-      promoted.push(next.plate);
-    }
-    saveState();
-    setBanner('停车场容量已设置为 ' + value + ' 辆' +
-      (promoted.length ? '，便道车辆 ' + promoted.join('、') + ' 已补位' : ''));
-    showToast('容量已更新为 ' + value + ' 辆');
-    renderAll();
-  }
-
   document.querySelectorAll('.side-nav button').forEach(function (button) {
     button.addEventListener('click', function () {
       var section = button.getAttribute('data-section');
@@ -584,7 +562,6 @@
   document.getElementById('plateInput').addEventListener('keydown', function (event) {
     if (event.key === 'Enter') arrive();
   });
-  document.getElementById('applyCapacity').addEventListener('click', applyCapacity);
   document.getElementById('stackGrid').addEventListener('click', function (event) {
     var target = event.target.closest('[data-leave]');
     if (target) showLeaveModal(target.getAttribute('data-leave'));
