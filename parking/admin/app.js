@@ -64,17 +64,16 @@
     var current = now();
     var prefixes = ['苏A', '苏B', '苏E', '苏U', '沪A', '京A', '粤B', '浙A', '鲁A', '川A'];
     var seededStack = [];
-    for (var i = 0; i < 82; i++) {
+    for (var i = 0; i < 38; i++) {
       seededStack.push({
         id: 'C' + (i + 1),
         plate: prefixes[i % prefixes.length] + String(10001 + i),
-        enterAt: current - (82 - i) * 7 * 60000
+        enterAt: current - (38 - i) * 7 * 60000
       });
     }
     return {
-      version: 2,
-      capacity: 150,
-      floorSize: 75,
+      version: 3,
+      capacity: 50,
       stack: seededStack,
       waiting: [],
       records: [
@@ -94,7 +93,7 @@
   function loadState() {
     try {
       var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (saved && saved.version === 2 && Array.isArray(saved.stack) && Array.isArray(saved.waiting)) {
+      if (saved && saved.version === 3 && Array.isArray(saved.stack) && Array.isArray(saved.waiting)) {
         state = saved;
         enforceInvariants();
         saveState();
@@ -209,7 +208,7 @@
     var occupied = state.stack.length;
     var empty = state.capacity - occupied;
     document.getElementById('capacitySummary').textContent =
-      '容量 ' + state.capacity + ' 辆 · 便道 ' + WAITING_CAPACITY + ' 辆';
+      '机械车位 ' + state.capacity + ' 个 · 便道 ' + WAITING_CAPACITY + ' 辆';
     document.getElementById('flowValue').textContent =
       '入场 ' + todayIn + ' / 离场 ' + todayOut;
     document.getElementById('emptyValue').textContent = empty + ' 辆';
@@ -221,70 +220,59 @@
 
   function renderSlots() {
     var current = now();
-    function slotHtml(position, label) {
+    function slotHtml(position) {
       var car = state.stack[position - 1];
       var top = car && position === state.stack.length;
       if (car) {
         var elapsed = Math.max(0, (current - car.enterAt) / 1000);
         var fee = calculateFee(elapsed);
-        return '<button class="slot occupied ' + (top ? 'top' : '') +
+        return '<button class="rack-slot occupied ' + (top ? 'top' : '') +
           '" data-leave="' + escapeHtml(car.plate) + '">' +
-          '<span class="slot-no">' + label + '</span>' +
-          (top ? '<span class="slot-top-tag">出口侧</span>' : '') +
-          '<div class="slot-plate">' + escapeHtml(car.plate) + '</div>' +
-          '<div class="slot-detail">' + formatDuration(elapsed) +
-          ' · ¥' + fee.toFixed(2) + '</div></button>';
+          '<span class="rack-position">P' + position + '</span>' +
+          '<strong class="rack-plate">' + escapeHtml(car.plate) + '</strong>' +
+          '<span class="rack-detail">已停 ' + formatDuration(elapsed) +
+          ' · 应收 ¥' + fee.toFixed(2) + '</span>' +
+          (top ? '<span class="rack-top-tag">取车口</span>' : '') +
+          '</button>';
       }
-      return '<div class="slot empty"><span class="slot-no"></span>' +
-        '<div class="slot-empty">空位</div></div>';
+      return '<div class="rack-slot empty"><span class="rack-position">--</span>' +
+        '<span class="rack-empty">空机械车位</span></div>';
     }
-    var floorSize = Math.ceil(state.capacity / 2);
-    document.getElementById('floor2Range').textContent =
-      '车位 ' + state.capacity + ' → ' + (floorSize + 1) +
-      ' · 靠近出口 / 栈顶方向';
-    document.getElementById('floor1Range').textContent =
-      '车位 ' + floorSize + ' → 1 · 最先进场 / 栈底方向';
-    var lowerCount = Math.min(state.stack.length, floorSize);
-    var upperCount = Math.max(0, state.stack.length - floorSize);
-    var upperSlots = state.capacity - floorSize;
-    var lowerHtml = '';
-    var upperHtml = '';
-    // 栈顶是最后入场的车辆，因此占用卡片从顶部第一行开始连续排列。
-    for (var lower = lowerCount; lower >= 1; lower--) {
-      lowerHtml += slotHtml(lower, '1F-' + lower);
+    var html = '';
+    // 垂直机械塔按栈顶到栈底排列：最新进场车辆位于最上面第一行。
+    for (var position = state.stack.length; position >= 1; position--) {
+      html += slotHtml(position);
     }
-    for (var lowerEmpty = lowerCount; lowerEmpty < floorSize; lowerEmpty++) {
-      lowerHtml += slotHtml(0, '');
+    for (var empty = state.stack.length; empty < state.capacity; empty++) {
+      html += slotHtml(0);
     }
-    for (var upper = upperCount; upper >= 1; upper--) {
-      upperHtml += slotHtml(floorSize + upper, '2F-' + upper);
-    }
-    for (var upperEmpty = upperCount; upperEmpty < upperSlots; upperEmpty++) {
-      upperHtml += slotHtml(0, '');
-    }
-    var lowerGrid = document.getElementById('floor1Grid');
-    var upperGrid = document.getElementById('floor2Grid');
-    lowerGrid.classList.toggle('animating', animating);
-    upperGrid.classList.toggle('animating', animating);
-    lowerGrid.innerHTML = lowerHtml;
-    upperGrid.innerHTML = upperHtml;
+    var stackGrid = document.getElementById('stackGrid');
+    stackGrid.classList.toggle('animating', animating);
+    stackGrid.innerHTML = html;
   }
 
   function renderQueue() {
     var current = now();
     document.getElementById('queueCount').textContent =
       state.waiting.length + ' / ' + WAITING_CAPACITY;
-    if (!state.waiting.length) {
-      document.getElementById('queueList').innerHTML = '<div class="empty-state">便道当前为空</div>';
-      return;
-    }
     var html = '';
-    state.waiting.forEach(function (car, index) {
-      html += '<button class="queue-item" data-cancel="' + escapeHtml(car.plate) + '">' +
-        '<span><span class="queue-pos">' + (index + 1) + '</span><strong>' +
-        escapeHtml(car.plate) + '</strong></span><small>等候 ' +
-        formatDuration(Math.max(0, (current - car.queuedAt) / 1000)) + '</small></button>';
-    });
+    // 从左侧队尾排到右侧队头，保证补位车辆永远从最右边进入机械塔。
+    for (var slotIndex = WAITING_CAPACITY - 1; slotIndex >= 0; slotIndex--) {
+      if (slotIndex < state.waiting.length) {
+        var car = state.waiting[slotIndex];
+        html += '<button class="queue-slot occupied ' +
+          (slotIndex === 0 ? 'head' : '') +
+          '" data-cancel="' + escapeHtml(car.plate) + '">' +
+          '<span class="queue-order">第 ' + (slotIndex + 1) + ' 位' +
+          (slotIndex === 0 ? ' · 队头' : '') + '</span>' +
+          '<strong>' + escapeHtml(car.plate) + '</strong>' +
+          '<small>等候 ' +
+          formatDuration(Math.max(0, (current - car.queuedAt) / 1000)) +
+          '</small></button>';
+      } else {
+        html += '<div class="queue-slot empty"><span>等待位</span></div>';
+      }
+    }
     document.getElementById('queueList').innerHTML = html;
   }
 
@@ -534,8 +522,8 @@
 
   function applyCapacity() {
     var value = Number(document.getElementById('capacityInput').value);
-    if (!Number.isInteger(value) || value < 1 || value > 200) {
-      return showToast('容量必须是 1 到 200 的整数');
+    if (!Number.isInteger(value) || value < 1 || value > 100) {
+      return showToast('机械车位数必须是 1 到 100 的整数');
     }
     if (value < state.stack.length) {
       return showToast('容量不能小于当前场内车辆数');
@@ -582,7 +570,7 @@
     if (event.key === 'Enter') arrive();
   });
   document.getElementById('applyCapacity').addEventListener('click', applyCapacity);
-  document.getElementById('slotGrid').addEventListener('click', function (event) {
+  document.getElementById('stackGrid').addEventListener('click', function (event) {
     var target = event.target.closest('[data-leave]');
     if (target) showLeaveModal(target.getAttribute('data-leave'));
   });
