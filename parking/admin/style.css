@@ -346,6 +346,15 @@ main { padding: 22px 26px 40px; }
 .slot-detail { color: #547264; font-size: 10px; line-height: 1.45; white-space: normal; }
 .slot-empty { margin-top: 20px; text-align: center; font-size: 11px; }
 
+.slot-grid.animating .slot {
+  animation: slot-pop .28s ease-out;
+}
+
+@keyframes slot-pop {
+  from { opacity: .45; transform: translateY(5px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .action-banner {
   margin-top: 11px;
   padding: 9px 12px;
@@ -381,6 +390,12 @@ main { padding: 22px 26px 40px; }
 .queue-item small, .temp-item small { color: #8d98a6; font-size: 10px; }
 .queue-pos { color: #b56d0f; font-weight: 800; margin-right: 6px; }
 .temp-item { background: #f7f1ff; border: 1px solid #dfd0f6; color: #6d43ad; }
+.temp-item { animation: temp-in .25s ease-out; }
+
+@keyframes temp-in {
+  from { opacity: .35; transform: translateX(10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
 .empty-state { color: #9aa5b3; text-align: center; padding: 28px 0; font-size: 12px; }
 
 .qr-panel .panel-head { margin-bottom: 17px; }
