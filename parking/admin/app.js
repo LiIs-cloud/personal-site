@@ -305,7 +305,8 @@
           var elapsed = Math.max(0, (current - car.enterAt) / 1000);
           var fee = calculateFee(elapsed);
           var top = level === column.length;
-          html += '<button class="rack-slot occupied ' + (top ? 'top ' : '') +
+          html += '<button class="rack-slot occupied car-tone-' + (columnIndex % 5) +
+            ' ' + (top ? 'top ' : '') +
             (highlightedPlates.indexOf(car.plate) >= 0 ? 'selected ' : '') +
             (movingPlates.indexOf(car.plate) >= 0 ? 'moving' : '') +
             '" data-leave="' + escapeHtml(car.plate) + '">' +
@@ -370,6 +371,7 @@
     buffered.forEach(function (entry) {
       var car = entry.car;
       html += '<div class="temp-item' +
+        ' temp-tone-' + (entry.column % 5) +
         (movingPlates.indexOf(car.plate) >= 0 ? ' moving' : '') +
         '"><strong>' + escapeHtml(car.plate) +
         '</strong><small>' + (entry.column + 1) + '号塔缓冲区</small></div>';
