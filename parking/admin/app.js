@@ -1,13 +1,33 @@
 (function () {
   'use strict';
 
-  // 数据层与车主缴费端共用：统一读写 parking/store.js 中的共享状态。
-  var store = window.LwParkStore;
-  var WAITING_CAPACITY = store.WAITING_CAPACITY;
+  var FEE = {
+    freeMinutes: 30,
+    unitMinutes: 30,
+    price: 4,
+    cap: 80,
+    cycleMinutes: 1440
+  };
+  var STORAGE_KEY = 'lwp_parking_ops_v1';
+  var WAITING_CAPACITY = 10;
+  var PROVINCES = '京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼';
+  var REGION_LETTERS = {
+    '京': 'ABCDEFGHJKLMNPQY', '津': 'ABCDEFGHJKLMNPQR', '沪': 'ABCDEFGHJKLMNPQR',
+    '渝': 'ABCDEFGH', '冀': 'ABCDEFGHJKLMX', '豫': 'ABCDEFGHJKLMNPQRSUV',
+    '云': 'ABCDEFGHJKLMNPQRS', '辽': 'ABCDEFGHJKLMNP', '黑': 'ABCDEFGHJKLMN',
+    '湘': 'ABCDEFGHJKLMNU', '皖': 'ABCDEFGHJKLMNPQRS', '鲁': 'ABCDEFGHJKLMNPQRSUVY',
+    '新': 'ABCDEFGHJKLMNP', '苏': 'ABCDEFGHJKLMNU', '浙': 'ABCDEFGHJKL',
+    '赣': 'ABCDEFGHJKLM', '鄂': 'ABCDEFGHJKLMNPQRS', '桂': 'ABCDEFGHJKLMNPQR',
+    '甘': 'ABCDEFGHJKLMNP', '晋': 'ABCDEFGHJKLM', '蒙': 'ABCDEFGHJKLM',
+    '陕': 'ABCDEFGHJKUV', '吉': 'ABCDEFGHJK', '闽': 'ABCDEFGHJK',
+    '贵': 'ABCDEFGHJ', '粤': 'ABCDEFGHJKLMNPQRSTUVWXY', '青': 'ABCDEFGH',
+    '藏': 'ABCDEFGH', '川': 'ABCDEFGHJKLMNPQRSTUVW', '宁': 'ABCDE', '琼': 'ABCDE'
+  };
 
   var state = null;
   var tempStack = [];
   var animating = false;
+  var highlightedPositions = [];
 
   function now() { return Date.now(); }
 
@@ -41,24 +61,109 @@
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  function createState() {
+    var current = now();
+    var prefixes = ['苏A', '苏B', '苏E', '苏U', '沪A', '京A', '粤B', '浙A', '鲁A', '川A'];
+    var seededStack = [];
+    for (var i = 0; i < 38; i++) {
+      seededStack.push({
+        id: 'C' + (i + 1),
+        plate: prefixes[i % prefixes.length] + String(10001 + i),
+        enterAt: current - (38 - i) * 7 * 60000
+      });
+    }
+    return {
+      version: 3,
+      capacity: 50,
+      stack: seededStack,
+      waiting: [],
+      records: [
+        { id: 'R1', plate: '苏E6D207', enterAt: current - 29 * 3600000, leaveAt: current - 26 * 3600000, seconds: 10800, amount: 20 },
+        { id: 'R2', plate: '苏A12345', enterAt: current - 51 * 3600000, leaveAt: current - 48 * 3600000, seconds: 10800, amount: 20 },
+        { id: 'R3', plate: '苏U12345', enterAt: current - 75 * 3600000, leaveAt: current - 73 * 3600000, seconds: 7200, amount: 12 }
+      ],
+      members: [
+        { id: 'M001', level: 'V3', pearls: 1280, plates: ['苏E8K521', '苏A12345'] },
+        { id: 'M002', level: 'V4', pearls: 860, plates: ['苏J11111', '粤B6K521'] },
+        { id: 'M003', level: 'V5', pearls: 3260, plates: ['沪A8D207'] }
+      ],
+      nextId: 100
+    };
+  }
+
   function loadState() {
-    state = store.load();
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && saved.version === 3 &&
+          Array.isArray(saved.stack) && saved.stack.length <= 50 &&
+          Array.isArray(saved.waiting)) {
+        state = saved;
+        enforceInvariants();
+        saveState();
+        return;
+      }
+    } catch (e) {}
+    state = createState();
+    enforceInvariants();
+    saveState();
+  }
+
+  function enforceInvariants() {
+    var current = now();
+    // 机械车库固定为5层×10位，共50个车位。
+    state.capacity = 50;
+    // 停车场有空位时，便道队头必须先补位，不能出现“有空位却还有人等待”。
+    while (state.stack.length < state.capacity && state.waiting.length) {
+      var next = state.waiting.shift();
+      state.stack.push({
+        id: nextId('C'),
+        plate: next.plate,
+        enterAt: current
+      });
+    }
   }
 
   function saveState() {
-    store.save(state);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
   }
 
   function nextId(prefix) {
-    return store.nextId(state, prefix);
+    state.nextId = (state.nextId || 10) + 1;
+    return prefix + state.nextId;
+  }
+
+  function normalizePlate(raw) {
+    return String(raw || '').replace(/^\s+|\s+$/g, '').toUpperCase();
   }
 
   function validatePlate(raw) {
-    return store.validatePlate(raw);
+    var plate = normalizePlate(raw);
+    if (!plate) return { ok: false, message: '请输入车牌号' };
+    if (/\s/.test(plate)) return { ok: false, message: '车牌中不能包含空格' };
+    if (PROVINCES.indexOf(plate.charAt(0)) === -1) return { ok: false, message: '省份简称不正确' };
+    if ((REGION_LETTERS[plate.charAt(0)] || '').indexOf(plate.charAt(1)) === -1) {
+      return { ok: false, message: '该省份没有这个发牌机关代号' };
+    }
+    if (plate.length === 7 && /^[A-HJ-NP-Z0-9]{5}$/.test(plate.slice(2))) {
+      return { ok: true, plate: plate };
+    }
+    if (plate.length === 8 && /^[DF][A-HJ-NP-Z0-9]{5}$/.test(plate.slice(2))) {
+      return { ok: true, plate: plate };
+    }
+    return { ok: false, message: '车牌格式不正确' };
+  }
+
+  function cycleFee(minutes) {
+    var mins = Math.max(0, Math.floor(minutes));
+    if (mins <= FEE.freeMinutes) return 0;
+    var units = Math.ceil((mins - FEE.freeMinutes) / FEE.unitMinutes);
+    return Math.min(units * FEE.price, FEE.cap);
   }
 
   function calculateFee(seconds) {
-    return store.calculateFee(seconds);
+    var minutes = Math.max(0, Math.floor(seconds / 60));
+    var cycles = Math.floor(minutes / FEE.cycleMinutes);
+    return cycles * FEE.cap + cycleFee(minutes % FEE.cycleMinutes);
   }
 
   function showToast(message) {
@@ -123,6 +228,7 @@
         var elapsed = Math.max(0, (current - car.enterAt) / 1000);
         var fee = calculateFee(elapsed);
         return '<button class="rack-slot occupied ' + (top ? 'top' : '') +
+          (highlightedPositions.indexOf(position) >= 0 ? ' selected' : '') +
           '" data-leave="' + escapeHtml(car.plate) + '">' +
           '<span class="rack-position">P' + position + '</span>' +
           '<strong class="rack-plate">' + escapeHtml(car.plate) + '</strong>' +
@@ -207,14 +313,12 @@
       var html = '<div class="record-row head"><span>车牌</span><span>入场时间</span><span>离场时间</span>' +
         '<span>停车时长</span><span>优惠</span><span>实付</span><span>状态</span></div>';
       list.forEach(function (record) {
-        var discountLabel = record.discount > 0 ? '珑珠抵扣'
-          : (record.freeMinutes > 0 ? '会员减免' : '普通收费');
         html += '<div class="record-row"><strong>' + escapeHtml(record.plate) +
           '</strong><span>' + formatDateTime(record.enterAt) +
           '</span><span>' + formatDateTime(record.leaveAt) +
           '</span><span>' + formatDuration(record.seconds) +
-          '</span><span>' + discountLabel + '</span><span class="money">¥' +
-          Number(record.amount || 0).toFixed(2) + '</span><span>已支付</span></div>';
+          '</span><span>普通收费</span><span class="money">¥' +
+          record.amount.toFixed(2) + '</span><span>已支付</span></div>';
       });
       return html;
     }
@@ -342,6 +446,101 @@
     setTimeout(function () { setAnimationStage(''); }, 700);
   }
 
+  async function randomLeave10() {
+    if (animating) return;
+    if (state.stack.length < 10) {
+      return showToast('场内不足10辆，无法执行随机离场');
+    }
+    animating = true;
+    tempStack = [];
+    var indices = [];
+    for (var i = 0; i < state.stack.length; i++) indices.push(i);
+    for (var shuffle = indices.length - 1; shuffle > 0; shuffle--) {
+      var swap = Math.floor(Math.random() * (shuffle + 1));
+      var tempValue = indices[shuffle];
+      indices[shuffle] = indices[swap];
+      indices[swap] = tempValue;
+    }
+    var selected = indices.slice(0, 10).sort(function (a, b) { return a - b; });
+    var selectedMap = {};
+    highlightedPositions = [];
+    selected.forEach(function (index) {
+      selectedMap[index] = true;
+      highlightedPositions.push(index + 1);
+    });
+    var lowest = selected[0];
+    setAnimationStage('park');
+    setBanner('随机选中10辆机械车位车辆，准备按栈顺序搬运');
+    renderAll();
+    await sleep(900);
+
+    setAnimationStage('temp');
+    var originalTop = state.stack.length - 1;
+    var frameCount = 0;
+    var exitedCount = 0;
+    var bufferedCount = 0;
+    for (var index = originalTop; index >= lowest; index--) {
+      var car = state.stack.pop();
+      if (selectedMap[index]) {
+        var leftAt = now();
+        var seconds = Math.max(0, Math.floor((leftAt - car.enterAt) / 1000));
+        var amount = calculateFee(seconds);
+        state.records.unshift({
+          id: nextId('R'),
+          plate: car.plate,
+          enterAt: car.enterAt,
+          leaveAt: leftAt,
+          seconds: seconds,
+          amount: amount
+        });
+        exitedCount++;
+        setBanner('目标车辆 ' + car.plate + ' 出库，实收 ¥' + amount.toFixed(2));
+      } else {
+        tempStack.push(car);
+        bufferedCount++;
+        setBanner('阻挡车辆 ' + car.plate + ' 移入机械搬运缓冲区');
+      }
+      frameCount++;
+      if (frameCount % 2 === 0 || selectedMap[index]) {
+        renderAll();
+        await sleep(190);
+      }
+    }
+    highlightedPositions = [];
+
+    setAnimationStage('return');
+    var restoreFrame = 0;
+    while (tempStack.length) {
+      var restored = tempStack.pop();
+      state.stack.push(restored);
+      restoreFrame++;
+      setBanner('原序回库：' + restored.plate + ' 返回垂直机械塔');
+      if (restoreFrame % 2 === 0 || tempStack.length === 0) {
+        renderAll();
+        await sleep(175);
+      }
+    }
+
+    setAnimationStage('queue');
+    var promotedCount = 0;
+    while (state.stack.length < state.capacity && state.waiting.length) {
+      var next = state.waiting.shift();
+      state.stack.push({ id: nextId('C'), plate: next.plate, enterAt: now() });
+      promotedCount++;
+      setBanner('便道队头 ' + next.plate + ' 补位进入机械车库');
+      renderAll();
+      await sleep(230);
+    }
+
+    setAnimationStage('');
+    animating = false;
+    setBanner('随机离场完成：出库 ' + exitedCount + ' 辆，临时搬运 ' +
+      bufferedCount + ' 辆，便道补位 ' + promotedCount + ' 辆');
+    showToast('已随机办理 ' + exitedCount + ' 辆离场');
+    saveState();
+    renderAll();
+  }
+
   function showLeaveModal(plate) {
     if (animating) return;
     var index = state.stack.findIndex(function (car) { return car.plate === plate; });
@@ -370,7 +569,7 @@
     animating = true;
     tempStack = [];
     var blockerCount = state.stack.length - 1 - index;
-    var moveDelay = blockerCount > 20 ? 55 : (blockerCount > 8 ? 120 : 420);
+    var moveDelay = blockerCount > 20 ? 180 : (blockerCount > 8 ? 260 : 460);
     setAnimationStage(blockerCount > 0 ? 'temp' : 'exit');
     while (state.stack.length - 1 > index) {
       var blocker = state.stack.pop();
@@ -386,9 +585,7 @@
     var amount = calculateFee(seconds);
     state.records.unshift({
       id: nextId('R'), plate: car.plate, enterAt: car.enterAt,
-      leaveAt: leftAt, seconds: seconds, minutes: Math.floor(seconds / 60),
-      amount: amount, baseFee: amount, feeAfterFree: amount, discount: 0,
-      freeMinutes: 0, memberLevel: '', invoiceRequested: false, paidBy: 'admin'
+      leaveAt: leftAt, seconds: seconds, amount: amount
     });
     setBanner(car.plate + ' 正式离场，实收 ¥' + amount.toFixed(2));
     renderAll();
@@ -459,6 +656,7 @@
 
   document.getElementById('arriveBtn').addEventListener('click', arrive);
   document.getElementById('batchArriveBtn').addEventListener('click', batchArrive);
+  document.getElementById('randomLeaveBtn').addEventListener('click', randomLeave10);
   document.getElementById('plateInput').addEventListener('keydown', function (event) {
     if (event.key === 'Enter') arrive();
   });
@@ -479,13 +677,6 @@
   document.getElementById('modalClose').addEventListener('click', closeModal);
   document.getElementById('modalMask').addEventListener('click', function (event) {
     if (event.target === document.getElementById('modalMask')) closeModal();
-  });
-
-  // 车主缴费端在同一浏览器里完成缴费后，管理端通过 storage 事件自动刷新。
-  store.subscribe(function (freshState) {
-    if (animating) return;
-    state = freshState;
-    renderAll();
   });
 
   loadState();
