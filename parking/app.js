@@ -530,9 +530,14 @@
     var html = '<h2 class="modal-title">我的车辆</h2>' +
       '<p class="modal-subtitle">已绑定至会员账户 ' + state.member.id + '</p>';
     state.member.boundPlates.forEach(function (plate) {
+      var checked = validatePlate(plate);
       html += '<div class="vehicle-card"><div><strong>' + escapeHtml(plate) +
         '</strong><br><span>已绑定 · 可享会员停车权益</span></div>' +
-        '<span class="bound">正常</span></div>';
+        '<div class="vehicle-actions"><span class="' +
+        (checked.ok ? 'bound' : 'invalid') + '">' +
+        (checked.ok ? '正常' : '号段无效') + '</span>' +
+        '<button class="unbind-btn" data-unbind-plate="' + escapeHtml(plate) +
+        '">解绑</button></div></div>';
     });
     html += '<div class="status-hero"><div class="fee-lines" style="margin-top:0">' +
       '<div class="plate-number" style="font-size:16px;margin-bottom:10px">绑定新车牌</div>' +
@@ -559,6 +564,17 @@
       saveState();
       renderVehiclesModal();
       showToast('车牌绑定成功');
+    });
+    document.querySelectorAll('.unbind-btn').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var plate = button.getAttribute('data-unbind-plate');
+        state.member.boundPlates = state.member.boundPlates.filter(function (item) {
+          return item !== plate;
+        });
+        saveState();
+        renderVehiclesModal();
+        showToast('已解绑 ' + plate);
+      });
     });
   }
 
