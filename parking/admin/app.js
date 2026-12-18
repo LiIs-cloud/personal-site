@@ -295,7 +295,8 @@
     var html = '';
     for (var columnIndex = 0; columnIndex < COLUMN_COUNT; columnIndex++) {
       var column = state.columns[columnIndex];
-      html += '<section class="mech-column"><div class="mech-column-title">' +
+      html += '<section class="mech-column tone-' + (columnIndex % 5) +
+        '"><div class="mech-column-title">' +
         String(columnIndex + 1).padStart(2, '0') + '号塔</div>' +
         '<div class="mech-column-stack">';
       for (var level = COLUMN_DEPTH; level >= 1; level--) {
@@ -449,6 +450,14 @@
     renderMembers();
   }
 
+  function renderAnimationStep() {
+    // 动画中只更新车辆区域，避免整页重绘造成闪烁。
+    renderKpis();
+    renderSlots();
+    renderQueue();
+    renderTemp();
+  }
+
   function openModal(html) {
     document.getElementById('modalContent').innerHTML = html;
     document.getElementById('modalMask').hidden = false;
@@ -561,7 +570,7 @@
     setAnimationStage('park');
     setBanner('随机选中10辆：分布在 ' + affectedColumns.length +
       ' 个独立机械塔，各塔可以同时作业');
-    renderAll();
+    renderAnimationStep();
     await animationPause(620);
 
     setAnimationStage('temp');
@@ -601,7 +610,7 @@
       });
       if (!worked) break;
       setBanner('各塔并行出栈：' + labels.join('；'));
-      renderAll();
+      renderAnimationStep();
       await animationPause(300);
     }
     highlightedPlates = [];
@@ -621,7 +630,7 @@
       });
       if (!restoredAny) break;
       setBanner('各塔并行回库：' + restoreLabels.join('；'));
-      renderAll();
+      renderAnimationStep();
       await animationPause(300);
     }
 
@@ -640,7 +649,7 @@
       }
       if (!queueLabels.length) break;
       setBanner('便道并行补位：' + queueLabels.join('；'));
-      renderAll();
+      renderAnimationStep();
       await animationPause(380);
     }
 
@@ -697,14 +706,14 @@
       movingPlates = [blockerTop.plate];
       setBanner('出栈准备：' + blockerTop.plate + ' 位于' +
         (columnIndex + 1) + '号塔顶部，即将移出');
-      renderAll();
+      renderAnimationStep();
       await animationPause(blockerDelay);
       var blocker = column.pop();
       buffer.push(blocker);
       movingPlates = [blocker.plate];
       setBanner('进入缓冲区：' + blocker.plate + ' 已从' +
         (columnIndex + 1) + '号塔弹出并送入专属缓冲区');
-      renderAll();
+      renderAnimationStep();
       await animationPause(blockerDelay);
     }
     setAnimationStage('exit');
@@ -712,7 +721,7 @@
     movingPlates = [targetTop.plate];
     setBanner('目标到达取车口：' + targetTop.plate + ' 位于' +
       (columnIndex + 1) + '号塔顶部，准备出库结算');
-    renderAll();
+    renderAnimationStep();
     await animationPause(430);
     var car = column.pop();
     var leftAt = now();
@@ -723,7 +732,7 @@
       leaveAt: leftAt, seconds: seconds, amount: amount
     });
     setBanner(car.plate + ' 正式离场，实收 ¥' + amount.toFixed(2));
-    renderAll();
+    renderAnimationStep();
     await animationPause(720);
     setAnimationStage('return');
     while (buffer.length) {
@@ -731,14 +740,14 @@
       movingPlates = [nextRestore.plate];
       setBanner('回库准备：' + nextRestore.plate + ' 从' +
         (columnIndex + 1) + '号塔缓冲区返回栈顶');
-      renderAll();
+      renderAnimationStep();
       await animationPause(blockerDelay);
       var restored = buffer.pop();
       column.push(restored);
       movingPlates = [restored.plate];
       setBanner('入栈完成：' + restored.plate + ' 已按原顺序压回' +
         (columnIndex + 1) + '号塔');
-      renderAll();
+      renderAnimationStep();
       await animationPause(blockerDelay);
     }
     if (state.waiting.length) setAnimationStage('queue');
@@ -746,14 +755,14 @@
       var waitingHead = state.waiting[0];
       movingPlates = [waitingHead.plate];
       setBanner('便道队头准备：' + waitingHead.plate + ' 从队列最右端等待入库');
-      renderAll();
+      renderAnimationStep();
       await animationPause(420);
       var next = state.waiting.shift();
       column.push({ id: nextId('C'), plate: next.plate, enterAt: now() });
       movingPlates = [next.plate];
       setBanner('入栈完成：' + next.plate + ' 从便道补位到' +
         (columnIndex + 1) + '号塔顶部，重新开始计时');
-      renderAll();
+      renderAnimationStep();
       await animationPause(520);
     }
     saveState();
