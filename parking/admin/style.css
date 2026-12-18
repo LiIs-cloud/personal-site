@@ -601,6 +601,153 @@ main { padding: 22px 26px 40px; }
   box-shadow: 0 9px 28px rgba(0,0,0,.2);
 }
 
+/* 运营总览采用固定屏幕布局：两层各5列15行，页面本身不滚动。 */
+body.overview-mode { overflow: hidden; }
+body.overview-mode main {
+  height: calc(100vh - 78px);
+  padding: 14px 18px;
+  overflow: hidden;
+}
+body.overview-mode #section-overview.active {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+body.overview-mode .kpi-grid { flex: 0 0 auto; gap: 10px; margin-bottom: 0; }
+body.overview-mode .kpi-card { padding: 12px 14px; }
+body.overview-mode .kpi-icon { width: 38px; height: 38px; flex-basis: 38px; }
+body.overview-mode .kpi-card strong { font-size: 15px; margin: 2px 0; }
+body.overview-mode .overview-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-columns: minmax(0, 3.05fr) minmax(220px, 1.05fr) minmax(190px, .9fr);
+  gap: 12px;
+  overflow: hidden;
+}
+body.overview-mode .parking-panel {
+  grid-column: auto;
+  min-height: 0;
+  height: 100%;
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+body.overview-mode .parking-panel .panel-head { flex: 0 0 auto; margin-bottom: 8px; }
+body.overview-mode .entry-bar { flex: 0 0 auto; margin-bottom: 8px; padding: 7px 8px; }
+body.overview-mode .entry-bar input,
+body.overview-mode .entry-bar button { height: 32px; }
+body.overview-mode #slotGrid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  overflow: hidden;
+}
+body.overview-mode .floor-section {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+body.overview-mode .floor-section + .floor-section { margin-top: 0; }
+body.overview-mode .floor-title { flex: 0 0 auto; margin-bottom: 4px; gap: 6px; }
+body.overview-mode .floor-title small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+body.overview-mode .floor-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(15, minmax(0, 1fr));
+  gap: 3px;
+  padding: 6px;
+  overflow: hidden;
+}
+body.overview-mode .floor-grid .slot {
+  min-height: 0;
+  height: auto;
+  padding: 2px 3px;
+  border-radius: 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+body.overview-mode .floor-grid .slot-no {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 6px;
+  line-height: 1;
+}
+body.overview-mode .floor-grid .slot-top-tag {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  float: none;
+  font-size: 6px;
+  line-height: 1;
+}
+body.overview-mode .floor-grid .slot-plate {
+  margin: 0;
+  max-width: 100%;
+  font-size: 10px;
+  line-height: 1.12;
+  letter-spacing: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.overview-mode .floor-grid .slot-detail {
+  max-width: 100%;
+  margin-top: 1px;
+  color: #46705d;
+  font-size: 7px;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.overview-mode .floor-grid .slot-empty {
+  margin: 0;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 8px;
+}
+body.overview-mode .animation-flow { flex: 0 0 auto; margin-top: 7px; padding: 5px 7px; gap: 4px; }
+body.overview-mode .animation-flow span { padding: 3px 6px; font-size: 8px; }
+body.overview-mode .action-banner { flex: 0 0 auto; margin-top: 6px; padding: 6px 9px; font-size: 10px; }
+body.overview-mode .middle-column {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1.2fr .8fr;
+  gap: 12px;
+  min-height: 0;
+  overflow: hidden;
+}
+body.overview-mode .queue-panel,
+body.overview-mode .stack-panel,
+body.overview-mode .qr-panel { min-height: 0; padding: 12px; overflow: hidden; }
+body.overview-mode .queue-list,
+body.overview-mode .temp-list { overflow: hidden; }
+body.overview-mode .qr-panel { display: flex; flex-direction: column; gap: 7px; }
+body.overview-mode .qr-panel .panel-head { flex: 0 0 auto; margin-bottom: 2px; }
+body.overview-mode .qr-placeholder {
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 7px;
+}
+body.overview-mode .qr-box { width: 54px; height: 54px; flex-basis: 54px; }
+body.overview-mode .qr-placeholder strong { font-size: 10px; }
+body.overview-mode .qr-placeholder span { font-size: 8px; }
+body.overview-mode .recent-panel { display: none; }
+
 @media (max-width: 1220px) {
   .overview-grid { grid-template-columns: 1fr; }
   .parking-panel { grid-column: auto; }
