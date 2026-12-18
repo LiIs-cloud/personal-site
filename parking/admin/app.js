@@ -230,21 +230,36 @@
           '" data-leave="' + escapeHtml(car.plate) + '">' +
           '<span class="rack-position">P' + position + '</span>' +
           '<strong class="rack-plate">' + escapeHtml(car.plate) + '</strong>' +
-          '<span class="rack-detail">已停 ' + formatDuration(elapsed) +
-          ' · 应收 ¥' + fee.toFixed(2) + '</span>' +
+          '<span class="rack-detail">停车 ' + formatDuration(elapsed) +
+          '<br>应收 ¥' + fee.toFixed(2) + '</span>' +
           (top ? '<span class="rack-top-tag">取车口</span>' : '') +
           '</button>';
       }
       return '<div class="rack-slot empty"><span class="rack-position">--</span>' +
         '<span class="rack-empty">空机械车位</span></div>';
     }
-    var html = '';
-    // 垂直机械塔按栈顶到栈底排列：最新进场车辆位于最上面第一行。
+    var cells = [];
+    // 栈顶到栈底展开：最新进场车辆从5层最上面第一格开始排列。
     for (var position = state.stack.length; position >= 1; position--) {
-      html += slotHtml(position);
+      cells.push(slotHtml(position));
     }
     for (var empty = state.stack.length; empty < state.capacity; empty++) {
-      html += slotHtml(0);
+      cells.push(slotHtml(0));
+    }
+    var levels = Math.max(1, Math.ceil(state.capacity / 10));
+    var html = '';
+    for (var levelIndex = 0; levelIndex < levels; levelIndex++) {
+      var levelNumber = levels - levelIndex;
+      var start = levelIndex * 10;
+      var levelCells = cells.slice(start, start + 10);
+      html += '<section class="mech-level">' +
+        '<div class="mech-level-title"><strong>' + levelNumber + 'F</strong>' +
+        '<span>' +
+        (levelIndex === 0
+          ? '取车层 / 栈顶'
+          : (levelIndex === levels - 1 ? '底层 / 栈底' : '机械停车层')) +
+        '</span></div><div class="mech-cell-grid">' +
+        levelCells.join('') + '</div></section>';
     }
     var stackGrid = document.getElementById('stackGrid');
     stackGrid.classList.toggle('animating', animating);
