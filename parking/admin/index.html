@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>停车场运营中心 | LwPark</title>
-  <link rel="stylesheet" href="style.css?v=20261219-0120">
+  <link rel="stylesheet" href="style.css?v=20261219-011849">
 </head>
 <body>
   <aside class="sidebar">
@@ -68,6 +68,7 @@
                 <input id="plateInput" maxlength="8" placeholder="输入车牌号，例如 苏J11111">
                 <button class="primary" id="arriveBtn">车辆入场</button>
                 <button class="ghost" id="batchArriveBtn">批量登记20辆</button>
+                <button class="ghost danger" id="randomLeaveBtn">随机离开10辆</button>
                 <span class="entry-hint">满库后进入左侧便道，按FIFO顺序等候</span>
               </div>
             </div>
@@ -109,23 +110,6 @@
             <div class="lift-direction bottom"><span>↓ 1层 / 栈底</span></div>
           </section>
 
-          <section class="qr-column">
-            <div class="panel qr-panel">
-              <div class="panel-head compact"><div><span class="eyebrow">MINI PROGRAM</span><h2>小程序入口</h2></div></div>
-              <div class="qr-placeholder">
-                <div class="qr-box"><span>二维码</span><small>预留位</small></div>
-                <div><strong>停车场管理端</strong><span>管理员扫码进入</span></div>
-              </div>
-              <div class="qr-placeholder">
-                <div class="qr-box"><span>二维码</span><small>预留位</small></div>
-                <div><strong>车主缴费端</strong><span>查询与缴费入口</span></div>
-              </div>
-              <div class="qr-placeholder">
-                <div class="qr-box"><span>二维码</span><small>预留位</small></div>
-                <div><strong>会员服务端</strong><span>权益与车辆入口</span></div>
-              </div>
-            </div>
-          </section>
         </div>
 
         <section class="panel recent-panel">
@@ -176,7 +160,7 @@
     </div>
   </div>
   <div class="toast" id="toast" hidden></div>
-  <script src="../store.js?v=20261219-0120"></script>
-  <script src="app.js?v=20261219-0120"></script>
+  <script src="../store.js?v=20261219-011849"></script>
+  <script src="app.js?v=20261219-011849"></script>
 </body>
 </html>
