@@ -510,7 +510,7 @@ main { padding: 22px 26px 40px; }
 .queue-item small, .temp-item small { color: #8d98a6; font-size: 10px; }
 .queue-pos { color: #b56d0f; font-weight: 800; margin-right: 6px; }
 .temp-item { background: #f7f1ff; border: 1px solid #dfd0f6; color: #6d43ad; }
-.temp-item { animation: temp-in .25s ease-out; }
+.temp-item { animation: none; }
 
 @keyframes temp-in {
   from { opacity: .35; transform: translateX(10px); }
@@ -976,6 +976,16 @@ body.overview-mode .mechanical-left .entry-bar { flex-wrap: wrap; }
   flex-direction: column;
 }
 
+.mech-column.tone-0 { background: rgba(28, 63, 98, .88); border-color: rgba(88, 145, 204, .42); }
+.mech-column.tone-1 { background: rgba(22, 73, 79, .88); border-color: rgba(72, 164, 170, .4); }
+.mech-column.tone-2 { background: rgba(48, 49, 96, .88); border-color: rgba(126, 125, 207, .38); }
+.mech-column.tone-3 { background: rgba(55, 62, 80, .9); border-color: rgba(147, 160, 187, .36); }
+.mech-column.tone-4 { background: rgba(30, 72, 91, .9); border-color: rgba(88, 164, 191, .4); }
+.mech-column.tone-1 .mech-column-title { color: #9ee0d5; }
+.mech-column.tone-2 .mech-column-title { color: #c7c2ff; }
+.mech-column.tone-3 .mech-column-title { color: #d1d8e5; }
+.mech-column.tone-4 .mech-column-title { color: #a8dff0; }
+
 .mech-column-title {
   flex: 0 0 auto;
   height: 17px;
@@ -1056,14 +1066,14 @@ body.overview-mode .mechanical-left .entry-bar { flex-wrap: wrap; }
   border-color: #e05c5c;
   background: linear-gradient(145deg, #fff4f4, #ffe3e3);
   box-shadow: 0 0 0 2px rgba(224, 92, 92, .16);
-  animation: selected-pulse .75s ease-in-out infinite alternate;
+  animation: none;
 }
 .rack-slot.occupied.moving,
 .horizontal-buffer .temp-item.moving,
 .queue-slot.occupied.moving {
   border-color: #2f7df0 !important;
   box-shadow: 0 0 0 3px rgba(47, 125, 240, .28), inset 0 0 12px rgba(47, 125, 240, .16) !important;
-  animation: moving-glow .45s ease-in-out infinite alternate !important;
+  animation: none !important;
 }
 @keyframes moving-glow {
   from { filter: brightness(1); }
@@ -1074,7 +1084,7 @@ body.overview-mode .mechanical-left .entry-bar { flex-wrap: wrap; }
   to { box-shadow: 0 0 0 4px rgba(224, 92, 92, .22); }
 }
 .rack-slot.occupied.animating,
-.vertical-stack.animating .rack-slot { animation: rack-pulse .25s ease-out; }
+.vertical-stack.animating .rack-slot { animation: none; }
 @keyframes rack-pulse {
   from { opacity: .5; transform: translateX(4px); }
   to { opacity: 1; transform: translateX(0); }
